@@ -1,6 +1,7 @@
 """Shared cross-validation evaluation and out-of-fold (OOF) prediction export.
 
-evaluate()             -> one summary row per (model, variant) in results/cv_results.csv
+evaluate()             -> one metrics row per (model, variant) in results/cv_results.csv
+                          and one fit-time row in results/timings.csv (git-ignored)
 save_oof_predictions() -> results/oof/<model>_<variant>.csv for threshold / cost analysis
 
 Both use exactly the same folds from get_cv(), so results are comparable across models.
@@ -12,7 +13,7 @@ import pandas as pd
 from sklearn.metrics import f1_score, make_scorer, precision_score, recall_score
 from sklearn.model_selection import cross_val_predict, cross_validate
 
-from src.config import CV_RESULTS_PATH, N_JOBS, OOF_DIR, SEED
+from src.config import CV_RESULTS_PATH, N_JOBS, OOF_DIR, SEED, TIMINGS_PATH
 from src.data import get_cv
 
 # zero_division=0 avoids warnings/NaN for models that never predict fraud (e.g. Dummy).
@@ -26,17 +27,18 @@ SCORING = {
 KEY_COLS = ["model", "variant"]
 
 
-def _upsert_row(row: dict) -> pd.DataFrame:
-    """Add a row to the results CSV, replacing any existing row with the same model+variant."""
+def _upsert_row(row: dict, path) -> pd.DataFrame:
+    """Add a row to a CSV, replacing any existing row with the same model+variant."""
     new = pd.DataFrame([row])
-    if CV_RESULTS_PATH.is_file():
-        old = pd.read_csv(CV_RESULTS_PATH)
+    if path.is_file():
+        # Align old rows to the current columns, so removed columns disappear from the file.
+        old = pd.read_csv(path).reindex(columns=new.columns)
         same = (old["model"] == row["model"]) & (old["variant"] == row["variant"])
         new = pd.concat([old[~same], new], ignore_index=True)
     # Sorted output keeps the file order stable, so git diffs stay small.
     new = new.sort_values(KEY_COLS).reset_index(drop=True)
-    CV_RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    new.to_csv(CV_RESULTS_PATH, index=False)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    new.to_csv(path, index=False)
     return new
 
 
@@ -58,15 +60,21 @@ def evaluate(pipeline, model_name: str, variant: str, X_train, y_train) -> dict:
         scores = cv[f"test_{metric}"]
         row[f"{metric}_mean"] = round(float(scores.mean()), 6)
         row[f"{metric}_std"] = round(float(scores.std()), 6)
-    row["fit_time_mean"] = round(float(cv["fit_time"].mean()), 3)
-    row["fit_time_total"] = round(float(cv["fit_time"].sum()), 3)
+    # Fit times vary between runs and machines, so they go to a separate, git-ignored file.
+    timing = {
+        "model": model_name,
+        "variant": variant,
+        "fit_time_mean": round(float(cv["fit_time"].mean()), 3),
+        "fit_time_total": round(float(cv["fit_time"].sum()), 3),
+    }
 
-    _upsert_row(row)
+    _upsert_row(row, CV_RESULTS_PATH)
+    _upsert_row(timing, TIMINGS_PATH)
 
-    print(f"{model_name} [{variant}]  (fit time total {row['fit_time_total']:.1f}s)")
+    print(f"{model_name} [{variant}]  (fit time total {timing['fit_time_total']:.1f}s)")
     for metric in SCORING:
         print(f"  {metric:<18} {row[f'{metric}_mean']:.4f} +/- {row[f'{metric}_std']:.4f}")
-    return row
+    return {**row, **timing}
 
 
 def _safe_name(text: str) -> str:

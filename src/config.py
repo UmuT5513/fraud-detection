@@ -15,6 +15,7 @@ DATA_DIR = ROOT_DIR / "data"
 RAW_DATA_PATH = DATA_DIR / "creditcard.csv"
 RESULTS_DIR = ROOT_DIR / "results"
 CV_RESULTS_PATH = RESULTS_DIR / "cv_results.csv"
+TIMINGS_PATH = RESULTS_DIR / "timings.csv"
 OOF_DIR = RESULTS_DIR / "oof"
 REPORT_DIR = ROOT_DIR / "report"
 
