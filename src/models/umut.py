@@ -93,6 +93,23 @@ SPECS = [
     ModelSpec("IsolationForest_normal_only", IsolationForestClassifier(train_on="normal"),
               ["none"], save_oof=True),
 
+    # --- Tuned (best parameters from python -m src.tune umut, written as fixed values) ----
+    # var_smoothing=100 was best for every variant. The PR-AUC curve is flat from 10 to 100
+    # (within the std). Amount has the largest variance (~11.5 after scaling), so ~1150 is
+    # added to every variance: the per-class variances become almost equal and GaussianNB
+    # behaves like a nearest-class-mean classifier. The raw per-class variance estimates
+    # (heavy-tailed features, only ~60 frauds per fold) hurt the ranking.
+    ModelSpec("GaussianNB_tuned", GaussianNB(var_smoothing=100.0),
+              ["none", "smote", "undersample"], save_oof=True),
+    ModelSpec("GaussianNB_equal_priors_tuned", GaussianNB(priors=[0.5, 0.5], var_smoothing=100.0),
+              ["none"], save_oof=True),
+    ModelSpec("IsolationForest_tuned",
+              IsolationForestClassifier(n_estimators=300, max_samples=8192, max_features=0.5),
+              ["none"], save_oof=True),
+    ModelSpec("IsolationForest_normal_only_tuned",
+              IsolationForestClassifier(n_estimators=300, max_samples=1.0, max_features=1.0,
+                                        train_on="normal"),
+              ["none"], save_oof=True),
 ]
 
 # Grids for python -m src.tune umut (PR-AUC on the shared CV folds).
