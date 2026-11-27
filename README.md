@@ -11,7 +11,7 @@ sample, train/test split, cross-validation folds, preprocessing and metrics.
 
 | Name | Student number | Model file | Model(s) |
 |------|----------------|------------|----------|
-| TODO | TODO | `src/models/TODO.py` | TODO |
+| Umut Ağrıman | TODO | `src/models/umut.py` | Gaussian Naive Bayes, Isolation Forest |
 | TODO | TODO | `src/models/TODO.py` | TODO |
 | TODO | TODO | `src/models/TODO.py` | TODO |
 | TODO | TODO | `src/models/TODO.py` | TODO |
@@ -19,9 +19,10 @@ sample, train/test split, cross-validation folds, preprocessing and metrics.
 
 ## Research questions
 
-1. TODO
-2. TODO
-3. TODO
+1. How can the class imbalance problem of the dataset be handled?
+2. How misleading is accuracy on this dataset compared with PR-AUC, recall and F1?
+3. Does a random train/test split show higher performance than it really is, compared with a
+   time-based split?
 
 ## Main results
 
@@ -29,11 +30,17 @@ TODO: final model comparison (CV on the train set, from `results/cv_results.csv`
 
 | Model | Variant | PR-AUC (mean ± std) | Recall | F1 |
 |-------|---------|---------------------|--------|----|
+| GaussianNB_tuned | smote | 0.740 ± 0.060 | 0.407 | 0.537 |
+| IsolationForest_normal_only_tuned | none | 0.415 ± 0.077 | 0.663 | 0.331 |
 | TODO | TODO | TODO | TODO | TODO |
 
 ## Who did what
 
 TODO: one line per member (the signed contribution table is in the report).
+
+- **Umut Ağrıman:** Gaussian Naive Bayes and Isolation Forest models with hyperparameter tuning
+  (`src/models/umut.py`, `results/tuning/`), and the cost / threshold analysis
+  (`notebooks/umut_cost_threshold.ipynb`, `report/figures/umut_*.png`, `results/umut_thresholds.csv`).
 
 ## Dataset
 
@@ -317,7 +324,8 @@ Add a short weekly group summary to `JOURNAL.md`.
 │   ├── tune.py             # tune(), python -m src.tune <module> (runs GRIDS)
 │   └── models/
 │       ├── __init__.py     # ModelSpec
-│       └── baseline.py     # DummyClassifier baseline
+│       ├── baseline.py     # DummyClassifier baseline
+│       └── umut.py         # Gaussian Naive Bayes, Isolation Forest
 ├── run_all.py              # discovers src/models/* and runs CV for every spec
 ├── requirements.txt        # pinned package versions
 ├── JOURNAL.md              # weekly group log
