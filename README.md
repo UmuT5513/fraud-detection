@@ -19,9 +19,10 @@ sample, train/test split, cross-validation folds, preprocessing and metrics.
 
 ## Research questions
 
-1. TODO
-2. TODO
-3. TODO
+1. How can the class imbalance problem of the dataset be handled?
+2. How misleading is accuracy on this dataset compared with PR-AUC, recall and F1?
+3. Does a random train/test split show higher performance than it really is, compared with a
+   time-based split?
 
 ## Main results
 
