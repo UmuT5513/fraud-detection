@@ -159,6 +159,7 @@ to validation or test data. This prevents data leakage.
 | `results/cv_results.csv` | One row per model + variant: mean and std of each metric | Yes (see workflow below) |
 | `results/timings.csv` | Fit time per model + variant (varies between runs and machines) | No |
 | `results/oof/<model>_<variant>.csv` | Out-of-fold predictions, only for specs with `save_oof=True` | No |
+| `results/tuning/<model>_<variant>.csv` | Grid-search results: PR-AUC mean and std of every combination (see [Hyperparameter tuning](#hyperparameter-tuning)) | Yes |
 
 Re-running a model replaces its existing row; it is never added twice.
 
@@ -198,6 +199,67 @@ turn it on only for the models you will analyse.
 **Time budget:** the full `python run_all.py` must finish in under 30 minutes on a 16 GB
 laptop without a GPU. Watch out for `smote`, which doubles the training data (~80k rows),
 and for slow models (SVM with an RBF kernel, kNN). Check `results/timings.csv`.
+
+## Hyperparameter tuning
+
+`src/tune.py` grid-searches model parameters on the **same** CV folds and with the same main
+metric as `run_all.py`: `GridSearchCV` on `build_pipeline(model, variant)` with `cv=get_cv()`,
+`scoring="average_precision"` (PR-AUC) and `n_jobs=N_JOBS`. The test set is not used.
+
+1. In your model file, add an optional `GRIDS` dict next to `SPECS`:
+   `{"<spec name>": {"<variant>": {param grid}}}`. Use plain parameter names (`"C"`, not
+   `"model__C"`); the `model__` prefix the pipeline needs is added automatically. Each variant
+   gets its own grid, so a slow value can be dropped for one variant only.
+2. Run it:
+
+   ```powershell
+   python -m src.tune <your_name>      # e.g. python -m src.tune yunus
+   ```
+
+   For every spec/variant this prints the best parameters with their PR-AUC mean ± std and
+   writes all combinations, ranked, to `results/tuning/<spec name>_<variant>.csv`. Commit these
+   CSVs; they document how the parameters were chosen. Tuning times are only printed, not saved.
+3. Copy the best parameters into a **new, fixed `ModelSpec`** (e.g. `LogisticRegression_tuned`)
+   and run `python run_all.py --only <your_name>`. Keep the default spec, so default and tuned
+   rows can be compared in `results/cv_results.csv`.
+
+Why a separate fixed spec: `run_all.py` must stay fast and deterministic and only evaluate.
+If it re-tuned on every run, the full run would multiply in time and the 30-minute budget would
+break. A spec has one model object, so if the best parameters differ between variants, give each
+variant its own spec (e.g. `LogisticRegression_tuned_none`, `LogisticRegression_tuned_class_weight`).
+
+**Selection bias:** the best parameters are selected on the same CV folds that then report
+their score, so a tuned model's CV PR-AUC is slightly optimistic. The default parameters are
+usually inside the grid, so "tuned ≥ default" is expected and does not mean the improvement is
+real. Compare the gain with the std and state this bias in the report. The only unbiased
+estimate is the single final evaluation on the held-out test set.
+
+Example, from `src/models/yunus.py`:
+
+```python
+SPECS = [
+    ModelSpec("LogisticRegression", LogisticRegression(max_iter=1000, solver="liblinear"),
+              ["none", "class_weight", "smote", "undersample"]),
+    # Best parameters from python -m src.tune yunus, written here as fixed values.
+    ModelSpec("LogisticRegression_tuned_none",
+              LogisticRegression(max_iter=1000, solver="liblinear", C=0.1, penalty="l1"),
+              ["none"]),
+    ModelSpec("LogisticRegression_tuned_class_weight",
+              LogisticRegression(max_iter=1000, solver="liblinear", C=0.01, penalty="l2"),
+              ["class_weight"]),
+]
+
+_LR_GRID = {"C": [0.001, 0.01, 0.1, 1, 10], "penalty": ["l1", "l2"]}
+GRIDS = {
+    "LogisticRegression": {
+        "none": _LR_GRID,
+        # C=10 dropped: too slow with class_weight="balanced" (liblinear).
+        "class_weight": {"C": [0.001, 0.01, 0.1, 1], "penalty": ["l1", "l2"]},
+    },
+}
+```
+
+Each grid combination costs 5 fits, so keep grids small and check the printed tuning time.
 
 ## Team workflow
 
@@ -244,6 +306,7 @@ Add a short weekly group summary to `JOURNAL.md`.
 ├── results/
 │   ├── cv_results.csv      # CV metrics, one row per model + variant (committed)
 │   ├── timings.csv         # fit times (git-ignored)
+│   ├── tuning/             # grid-search results per model + variant (committed)
 │   └── oof/                # out-of-fold predictions (git-ignored)
 ├── src/
 │   ├── config.py           # SEED, paths, constants (FP_COST, sample size, ...)
@@ -251,6 +314,7 @@ Add a short weekly group summary to `JOURNAL.md`.
 │   ├── data.py             # load_data(), get_train_test(), get_cv()
 │   ├── pipeline.py         # build_pipeline(model, variant)
 │   ├── evaluate.py         # evaluate(), save_oof_predictions()
+│   ├── tune.py             # tune(), python -m src.tune <module> (runs GRIDS)
 │   └── models/
 │       ├── __init__.py     # ModelSpec
 │       └── baseline.py     # DummyClassifier baseline
