@@ -28,16 +28,36 @@ from src.models import ModelSpec
 
 SPECS = [
     # Default, fully grown tree, with all four imbalance variants.
+    # Named "DecisionTree_mehmet" because src/models/betul.py already has a "DecisionTree" spec
+    # (spec names must be unique across the team).
     ModelSpec(
-        name="DecisionTree",
+        name="DecisionTree_mehmet",
         model=DecisionTreeClassifier(),
         variants=["none", "class_weight", "smote", "undersample"],
         save_oof=False,
     ),
-    # TODO: after "python -m src.tune mehmet", add fixed tuned specs here, e.g.
-    # ModelSpec("DecisionTree_tuned_none",
-    #           DecisionTreeClassifier(criterion=..., max_depth=..., min_samples_leaf=...),
-    #           ["none"]),
+    # Tuned with "python -m src.tune mehmet" (GRIDS below); parameters are fixed here so
+    # run_all.py does not re-tune. The best parameters differ per variant, so each tuned
+    # variant has its own spec. Their CV scores are slightly optimistic (selected on the
+    # same folds).
+    ModelSpec(
+        name="DecisionTree_mehmet_tuned_none",  # results/tuning/DecisionTree_mehmet_none.csv
+        model=DecisionTreeClassifier(criterion="entropy", max_depth=5, min_samples_leaf=5),
+        variants=["none"],
+        save_oof=False,
+    ),
+    ModelSpec(
+        name="DecisionTree_mehmet_tuned_class_weight",  # results/tuning/DecisionTree_mehmet_class_weight.csv
+        model=DecisionTreeClassifier(criterion="entropy", max_depth=8, min_samples_leaf=5),
+        variants=["class_weight"],
+        save_oof=False,
+    ),
+    ModelSpec(
+        name="DecisionTree_mehmet_tuned_smote",  # results/tuning/DecisionTree_mehmet_smote.csv
+        model=DecisionTreeClassifier(criterion="gini", max_depth=8, min_samples_leaf=50),
+        variants=["smote"],
+        save_oof=False,
+    ),
 ]
 
 # Grids for python -m src.tune mehmet (PR-AUC on the shared CV folds).
@@ -50,7 +70,7 @@ _DT_GRID = {
     "min_samples_leaf": [1, 5, 20, 50],
 }
 GRIDS = {
-    "DecisionTree": {
+    "DecisionTree_mehmet": {
         "none": _DT_GRID,
         "class_weight": _DT_GRID,
         "smote": _DT_GRID,
