@@ -42,3 +42,32 @@ SPECS = [
         variants=ALL_VARIANTS,
     ),
 ]
+
+# Grids for python -m src.tune betul (PR-AUC on the shared CV folds).
+# Only the best default variant of each model is tuned (default CV PR-AUC in brackets):
+#   DecisionTree [class_weight] 0.513, RandomForest [none] 0.801,
+#   HistGradientBoosting [smote] 0.808.
+GRIDS = {
+    "DecisionTree": {
+        "class_weight": {
+            "max_depth": [3, 5, 8, 12, None],
+            "min_samples_leaf": [1, 5, 20, 50],
+            "criterion": ["gini", "entropy"],
+        },
+    },
+    "RandomForest": {
+        "none": {
+            "n_estimators": [100, 300],
+            "max_depth": [None, 10, 20],
+            "min_samples_leaf": [1, 3],
+        },
+    },
+    "HistGradientBoosting": {
+        "smote": {
+            "learning_rate": [0.03, 0.1, 0.3],
+            "max_iter": [100, 300],
+            "max_leaf_nodes": [15, 31],
+            "l2_regularization": [0.0, 1.0],
+        },
+    },
+}
