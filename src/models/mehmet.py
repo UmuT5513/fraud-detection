@@ -54,7 +54,7 @@ SPECS = [
     ),
     ModelSpec(
         name="DecisionTree_mehmet_tuned_smote",  # results/tuning/DecisionTree_mehmet_smote.csv
-        model=DecisionTreeClassifier(criterion="gini", max_depth=8, min_samples_leaf=50),
+        model=DecisionTreeClassifier(criterion="entropy", max_depth=5, min_samples_leaf=200),
         variants=["smote"],
         save_oof=False,
     ),
@@ -69,10 +69,14 @@ _DT_GRID = {
     "max_depth": [3, 5, 8, 12, None],
     "min_samples_leaf": [1, 5, 20, 50],
 }
+# smote: in the first run the best min_samples_leaf (50) was the largest value in the grid,
+# so the optimum may lie beyond it. SMOTE doubles the training rows (~64k), so larger leaves
+# are reasonable. 2 x 5 x 6 = 60 combinations.
+_DT_GRID_SMOTE = {**_DT_GRID, "min_samples_leaf": [1, 5, 20, 50, 100, 200]}
 GRIDS = {
     "DecisionTree_mehmet": {
         "none": _DT_GRID,
         "class_weight": _DT_GRID,
-        "smote": _DT_GRID,
+        "smote": _DT_GRID_SMOTE,
     },
 }
