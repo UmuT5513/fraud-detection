@@ -12,7 +12,7 @@ sample, train/test split, cross-validation folds, preprocessing and metrics.
 | Name | Student number | Model file | Model(s) |
 |------|----------------|------------|----------|
 | Umut Ağrıman | TODO | `src/models/umut.py` | Gaussian Naive Bayes, Isolation Forest |
-| TODO | TODO | `src/models/TODO.py` | TODO |
+| Yunus Emre Tanrıverdi | TODO | `src/models/yunus.py` | Logistic Regression |
 | TODO | TODO | `src/models/TODO.py` | TODO |
 | TODO | TODO | `src/models/TODO.py` | TODO |
 | TODO | TODO | `src/models/TODO.py` | TODO |
@@ -26,13 +26,17 @@ sample, train/test split, cross-validation folds, preprocessing and metrics.
 
 ## Main results
 
-TODO: final model comparison (CV on the train set, from `results/cv_results.csv`).
+Best variant per model family, 5-fold CV on the train set (from `results/cv_results.csv`),
+sorted by PR-AUC. Recall and F1 are at the default 0.5 threshold. TODO: add the tree models
+and the final test-set result.
 
 | Model | Variant | PR-AUC (mean ± std) | Recall | F1 |
 |-------|---------|---------------------|--------|----|
+| LogisticRegression_tuned_none (C=0.1, L1) | none | 0.769 ± 0.038 | 0.569 | 0.680 |
 | GaussianNB_tuned | smote | 0.740 ± 0.060 | 0.407 | 0.537 |
 | IsolationForest_normal_only_tuned | none | 0.415 ± 0.077 | 0.663 | 0.331 |
-| TODO | TODO | TODO | TODO | TODO |
+| TODO: Decision Tree / Random Forest / Gradient Boosting | TODO | TODO | TODO | TODO |
+| DummyClassifier (baseline) | none | 0.002 ± 0.000 | 0.000 | 0.000 |
 
 ## Who did what
 
@@ -41,6 +45,11 @@ TODO: one line per member (the signed contribution table is in the report).
 - **Umut Ağrıman:** Gaussian Naive Bayes and Isolation Forest models with hyperparameter tuning
   (`src/models/umut.py`, `results/tuning/`), and the cost / threshold analysis
   (`notebooks/umut_cost_threshold.ipynb`, `report/figures/umut_*.png`, `results/umut_thresholds.csv`).
+- **Yunus Emre Tanrıverdi:** shared infrastructure (data download and sampling, stratified
+  split and CV folds, leakage-free preprocessing and imbalance pipeline, evaluation and OOF
+  export, model registry and `run_all.py`, tuning helper `src/tune.py`, baseline), Logistic
+  Regression with hyperparameter tuning (`src/models/yunus.py`,
+  `report/notes_logistic_regression.md`).
 
 ## Dataset
 
