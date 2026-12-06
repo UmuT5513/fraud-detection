@@ -17,8 +17,13 @@ sample, train/test split, cross-validation folds, preprocessing and metrics.
 | Fatma Betül Denizli | 220105032 | `src/models/betul.py` | HistGradientBoosting |
 | Ömer Faruk Kanat | 221015042 | `src/models/omer.py` | Random Forest, Gradient Boosting |
 
-The report is in `report/` (Turkish draft `report_TR_v4.html` / `.pdf`; final English version
-TODO).
+- **Report:** `report/G9_report.pdf` (English, IEEE two-column; source `report/report_EN.html`).
+  Turkish version: `report/report_TR_v4.pdf`.
+- **Slides:** `report/G9_slides.pdf` (source `report/slides_EN.html`).
+- **Everything in one place:** `notebooks/final_project.ipynb` reproduces the work of all five
+  members end to end (EDA, CV of all models, tuning results, ablations, cost analysis, final test
+  evaluation, error analysis, time-based split) in about 6 minutes. The slow LazyPredict scan and
+  the re-tuning are switched off by flags at the top.
 
 ## Research questions
 
@@ -378,11 +383,14 @@ Add a short weekly group summary to `JOURNAL.md`.
 .
 ├── data/                   # creditcard.csv (git-ignored, downloaded locally)
 ├── notebooks/
+│   ├── final_project.ipynb # all members' work end to end (start here)
 │   ├── omer.ipynb          # EDA, experiments, final test evaluation, report figures
 │   ├── umut_cost_threshold.ipynb  # cost / threshold analysis
 │   └── betul_ablation.py   # HistGradientBoosting ablation study
 ├── report/
-│   ├── report_TR_v4.html / .pdf   # report (IEEE two-column)
+│   ├── G9_report.pdf, report_EN.html   # final report (English, IEEE two-column)
+│   ├── report_TR_v4.html / .pdf        # Turkish version of the report
+│   ├── G9_slides.pdf, slides_EN.html   # presentation slides
 │   ├── notes_*.md          # per-model result notes (LR, DT, GB)
 │   └── figures/            # all report figures (omer_*, umut_*)
 ├── results/

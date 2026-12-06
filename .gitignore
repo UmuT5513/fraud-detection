@@ -16,3 +16,6 @@ __pycache__/
 
 # Jupyter
 .ipynb_checkpoints/
+
+# Submission bundle (zip and copies of the PDFs sent by e-mail)
+submission/
