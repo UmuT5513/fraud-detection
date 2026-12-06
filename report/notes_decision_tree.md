@@ -2,9 +2,11 @@
 
 Model file: `src/models/mehmet.py`. Base model: `DecisionTreeClassifier()` (CART). The spec is
 named `DecisionTree_mehmet` because `src/models/betul.py` also has a `DecisionTree` spec and spec
-names must be unique. All numbers are PR-AUC from 5-fold stratified CV on the train set
-(40,000 rows, 74 frauds, 14–15 frauds per validation fold), `SEED = 5009`, taken from the tuning
-files `results/tuning/DecisionTree_mehmet_<variant>.csv`. The test set was not used.
+names must be unique. All numbers are 5-fold stratified CV on the train set (40,000 rows,
+74 frauds, 14–15 frauds per validation fold), `SEED = 5009`, taken from `results/cv_results.csv`
+(`python run_all.py --only mehmet`); the grid-search results are in
+`results/tuning/DecisionTree_mehmet_<variant>.csv`. The test set was not used. Recall, precision
+and F1 are at the default 0.5 threshold.
 
 ## Default vs tuned
 
@@ -14,20 +16,25 @@ Grid: `criterion` in {gini, entropy} × `max_depth` in {3, 5, 8, 12, None} ×
 added in a second run (see below). `undersample` was not tuned: only about 120 training rows
 remain per fold, so the scores are too noisy to choose parameters.
 
-The default tree (gini, no depth limit, `min_samples_leaf=1`) is one point of the grid, so its
-score comes from the same files.
+The default tree (gini, no depth limit, `min_samples_leaf=1`) is also one point of the grid.
 
-| Model | Variant | Parameters | PR-AUC (mean ± std) |
-|-------|---------|------------|---------------------|
-| DecisionTree_mehmet | none | gini, max_depth=None, min_samples_leaf=1 (default) | 0.463 ± 0.068 |
-| DecisionTree_mehmet_tuned_none | none | entropy, max_depth=5, min_samples_leaf=5 | 0.724 ± 0.082 |
-| DecisionTree_mehmet | class_weight | gini, max_depth=None, min_samples_leaf=1 (default) | 0.513 ± 0.043 |
-| DecisionTree_mehmet_tuned_class_weight | class_weight | entropy, max_depth=8, min_samples_leaf=5 | 0.708 ± 0.032 |
-| DecisionTree_mehmet | smote | gini, max_depth=None, min_samples_leaf=1 (default) | 0.213 ± 0.063 |
-| DecisionTree_mehmet_tuned_smote | smote | entropy, max_depth=5, min_samples_leaf=200 | 0.662 ± 0.067 |
+| Model | Variant | Parameters | PR-AUC (mean ± std) | Recall | Precision | F1 | ROC-AUC |
+|-------|---------|------------|---------------------|--------|-----------|----|---------|
+| DecisionTree_mehmet | none | gini, max_depth=None, min_samples_leaf=1 (default) | 0.463 ± 0.068 | 0.688 | 0.670 | 0.677 | 0.843 |
+| DecisionTree_mehmet_tuned_none | none | entropy, max_depth=5, min_samples_leaf=5 | 0.724 ± 0.082 | 0.702 | 0.870 | 0.776 | 0.909 |
+| DecisionTree_mehmet | class_weight | gini, max_depth=None, min_samples_leaf=1 (default) | 0.513 ± 0.043 | 0.649 | 0.790 | 0.712 | 0.824 |
+| DecisionTree_mehmet_tuned_class_weight | class_weight | entropy, max_depth=8, min_samples_leaf=5 | 0.708 ± 0.032 | 0.811 | 0.495 | 0.581 | 0.905 |
+| DecisionTree_mehmet | smote | gini, max_depth=None, min_samples_leaf=1 (default) | 0.213 ± 0.063 | 0.650 | 0.322 | 0.425 | 0.824 |
+| DecisionTree_mehmet_tuned_smote | smote | entropy, max_depth=5, min_samples_leaf=200 | 0.662 ± 0.067 | 0.852 | 0.051 | 0.093 | 0.942 |
+| DecisionTree_mehmet | undersample | gini, max_depth=None, min_samples_leaf=1 (default) | 0.018 ± 0.007 | 0.946 | 0.019 | 0.037 | 0.920 |
 
-TODO: recall, precision, F1 and ROC-AUC of these specs, from `python run_all.py --only mehmet`
-(`results/cv_results.csv`).
+**Metrics at the 0.5 threshold.** The tuned `none` tree has the best F1 of all models in
+`results/cv_results.csv` (0.776, recall 0.702, precision 0.870; tuned Logistic Regression: 0.680, tuned GaussianNB with
+SMOTE: 0.537). The rebalanced variants move the 0.5 threshold towards more alarms: tuned `smote`
+reaches recall 0.852 but precision only 0.051 (F1 0.093), and tuned `class_weight` has recall
+0.811 with precision 0.495. As for Logistic Regression, after rebalancing the 0.5 threshold no
+longer fits the real fraud rate, so these recall / F1 values should only be compared after a
+threshold / cost analysis. Tuning also raised ROC-AUC from 0.82–0.84 to 0.91–0.94.
 
 **Did tuning help?** Yes, clearly, unlike for Logistic Regression. The gains are +0.26 (`none`),
 +0.20 (`class_weight`) and +0.45 (`smote`), several times larger than the standard deviations
@@ -70,18 +77,23 @@ is below 0.70.
 - **The best SMOTE leaf size is at the edge of the grid.** In the first run the best
   `min_samples_leaf` was 50, the largest value tried (0.625). After adding 100 and 200, the best
   was 200 (0.662), again the largest value. The optimum may be even larger; this was not tested.
+- **Random undersampling destroyed the tree:** PR-AUC 0.018 ± 0.007, only about ten times the
+  Dummy baseline (0.002). Each training fold keeps only about 59 frauds and 59 normal
+  transactions, and a fully grown tree on so few rows flags almost everything (recall 0.946,
+  precision 0.019). This variant was not tuned.
 - **Class weights alone did not beat no imbalance handling** (0.708 vs 0.724), but the difference
   is inside one standard deviation.
 
 ## Comparison with the other models (CV PR-AUC, train set)
 
-| Model | Variant | PR-AUC (mean ± std) |
-|-------|---------|---------------------|
-| LogisticRegression_tuned_none | none | 0.769 ± 0.038 |
-| GaussianNB_tuned | smote | 0.740 ± 0.060 |
-| DecisionTree_mehmet_tuned_none | none | 0.724 ± 0.082 |
-| IsolationForest_normal_only_tuned | none | 0.415 ± 0.077 |
+| Model | Variant | PR-AUC (mean ± std) | Recall | F1 |
+|-------|---------|---------------------|--------|----|
+| LogisticRegression_tuned_none | none | 0.769 ± 0.038 | 0.569 | 0.680 |
+| GaussianNB_tuned | smote | 0.740 ± 0.060 | 0.407 | 0.537 |
+| DecisionTree_mehmet_tuned_none | none | 0.724 ± 0.082 | 0.702 | 0.776 |
+| IsolationForest_normal_only_tuned | none | 0.415 ± 0.077 | 0.663 | 0.331 |
 
-The tuned tree is close to Logistic Regression and Naive Bayes; the differences are smaller than
-the standard deviations, so these three models cannot be separated with CV alone. The tree's
+The tuned tree is close to Logistic Regression and Naive Bayes in PR-AUC; the differences are
+smaller than the standard deviations, so these three models cannot be separated with CV alone.
+At the default 0.5 threshold the tree has the highest recall and F1 of the three. Its other
 advantage is that its rules can be read and explained directly.
