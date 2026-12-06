@@ -42,6 +42,7 @@
   .small { font-size: 7.8pt; }
   code { font-family: Consolas, "Courier New", monospace; font-size: 7.6pt; }
   .sig td { height: 16pt; }
+  .sig img { display: block; margin: 0 auto; max-height: 24pt; max-width: 72pt; }
   .ref, code, a { hyphens: manual; }
   a { color: inherit; text-decoration: none; }
   .nw { white-space: nowrap; }
@@ -64,7 +65,7 @@
 
 <div class="cols">
 
-<div class="abstract"><p><i class="lbl">Abstract</i>—Fraud is very rare among credit card transactions, and missing a fraud costs far more than a false alarm. We sampled 50,000 transactions from the ULB Credit Card Fraud Detection dataset with SEED = 5009 (92 frauds, 0.184 %). On a shared infrastructure (same sample, same stratified train/test split, same 5-fold cross-validation folds, leakage-free preprocessing), five members compared seven model families under four imbalance-handling strategies: a Dummy baseline, Logistic Regression, Decision Tree, Random Forest, Gradient Boosting, HistGradientBoosting, Gaussian Naive Bayes and the unsupervised Isolation Forest. The main metric was PR-AUC (average precision). Tuned HistGradientBoosting with SMOTE gave the best cross-validation result (0.820 ± 0.029); Random Forest (0.801 ± 0.024) and tuned Logistic Regression (0.769 ± 0.038) follow, and the differences between the three are within their standard deviations. We show that the effect of imbalance handling depends on the model: SMOTE raised the PR-AUC of HistGradientBoosting from 0.293 to 0.808 but lowered it for Random Forest and Logistic Regression. Accuracy is misleading on this dataset (a model that catches nothing is 99.82 % accurate). A cost-based decision threshold reduced the total cost of the best Naive Bayes model by 74 % compared with flagging nothing. In this sample a time-based split gave higher, not lower, PR-AUC than a random split. The final model (tuned HistGradientBoosting) reached a test PR-AUC of 0.738, caught 13 of 18 frauds with a single false alarm and cut the loss by 90 % compared with flagging nothing (2,765 € → 288 €).</p></div>
+<div class="abstract"><p><i class="lbl">Abstract</i>—Fraud is very rare among credit card transactions, and missing a fraud costs far more than a false alarm. We sampled 50,000 transactions from the ULB Credit Card Fraud Detection dataset with SEED = 5009 (92 frauds, 0.184 %). On a shared infrastructure (same sample, same stratified train/test split, same 5-fold cross-validation folds, leakage-free preprocessing), five members compared seven model families under four imbalance-handling strategies: a Dummy baseline, Logistic Regression, Decision Tree, Random Forest, Gradient Boosting, HistGradientBoosting, Gaussian Naive Bayes and the unsupervised Isolation Forest. The main metric was PR-AUC (average precision). Tuned HistGradientBoosting with SMOTE gave the best cross-validation result (0.820 ± 0.029); Random Forest (0.801 ± 0.024) and tuned Logistic Regression (0.769 ± 0.038) follow closely; neighbouring models differ by less than one standard deviation and their mean ± std intervals overlap. We show that the effect of imbalance handling depends on the model: SMOTE raised the PR-AUC of HistGradientBoosting from 0.293 to 0.808 but lowered it for Random Forest and Logistic Regression. Accuracy is misleading on this dataset (a model that catches nothing is 99.82 % accurate). A cost-based decision threshold reduced the total cost of the best Naive Bayes model by 74 % compared with flagging nothing. In this sample a time-based split gave higher, not lower, PR-AUC than a random split. The final model (tuned HistGradientBoosting) reached a test PR-AUC of 0.738, caught 13 of 18 frauds with a single false alarm and cut the loss by 90 % compared with flagging nothing (2,765 € → 288 €).</p></div>
 
 <p class="keywords"><i>Index Terms</i>—fraud detection, imbalanced classification, SMOTE, PR-AUC, cost-sensitive threshold, isolation forest</p>
 
@@ -175,7 +176,7 @@
 
 <h3>A. Model Comparison (Cross-Validation)</h3>
 
-<p>Table II shows the best variant of each model family. Betül's tuned HGB gave the highest mean PR-AUC (0.820 ± 0.029); tuning lowered its standard deviation from 0.055 to 0.029. The lowest standard deviation, however, belongs to RF (0.024). The differences between the top three models (HGB, RF, LR) are within their standard deviations; with 74 frauds these models cannot be ranked with certainty by CV. Mehmet's tuned tree has one of the highest F1 scores at the 0.5 threshold (0.776) and its rules can be read directly.</p>
+<p>Table II shows the best variant of each model family. Betül's tuned HGB gave the highest mean PR-AUC (0.820 ± 0.029); tuning lowered its standard deviation from 0.055 to 0.029. The lowest standard deviation, however, belongs to RF (0.024). Neighbouring models among the top three differ by less than one standard deviation (HGB–RF 0.019, RF–LR 0.032) and their mean ± std intervals overlap; with 74 frauds these models cannot be ranked with certainty by CV. Mehmet's tuned tree has one of the highest F1 scores at the 0.5 threshold (0.776) and its rules can be read directly.</p>
 
 <div class="tcap">Table II<br>Best Variant of Each Model Family (5-Fold CV, Training: 40,000 Rows, 74 Frauds)</div>
 <table>
@@ -268,7 +269,7 @@
 
 <p><b>Missed frauds.</b> The 5 frauds missed by RF are <i>the same transactions</i> that DT and GB missed. Their discriminative features look like those of normal transactions. Medians for missed / caught / normal: V14 −0.93 / −7.24 / 0.07; V12 0.14 / −6.04 / 0.14; V17 −0.15 / −6.10 / −0.07. They are also small (median 1.79 €; four of the five below 5 €, 283 € in total). LR caught three of them, at the price of 208 false alarms. Because all tree models rely on V14-like features, such “normal-looking” frauds are a structural blind spot. According to Umut's cost analysis, missing small frauds is also the least harmful error in terms of cost (Section VI-G).</p>
 
-<p>The final notebook repeats this check for the final model (Table VI). HGB misses exactly the same five test frauds as RF, and so does tuned LR at the 0.5 threshold; HGB gives all five a fraud probability close to zero, so no reasonable threshold would catch them without many false alarms. Only one of them (276 €) is larger than 4 €. In all five, V14, V12, V10 and V17 lie close to the medians of normal transactions, while every one of the 13 caught frauds has V14 below −5.</p>
+<p>The final notebook repeats this check for the final model (Table VI). HGB misses exactly the same five test frauds as RF; tuned LR, which catches only 10 frauds at the 0.5 threshold, misses these five as well; HGB gives all five a fraud probability close to zero, so no reasonable threshold would catch them without many false alarms. Four of the five are below 5 € (282.97 € in total). In all five, V14, V12, V10 and V17 lie close to the medians of normal transactions, while every one of the 13 caught frauds has V14 below −5.</p>
 
 <div class="tcap">Table VI<br>The Five Test Frauds Missed by the Final Model</div>
 <table>
@@ -390,7 +391,7 @@
 
 <h2>IX. Conclusion and Future Work</h2>
 
-<p>On a shared, leakage-free infrastructure we compared seven model families built by five members. Main findings: (1) Tuned HGB + SMOTE gave the highest CV PR-AUC (0.820 ± 0.029); the lowest standard deviation belongs to RF (0.801 ± 0.024). The differences between HGB, RF and LR are within their standard deviations. On the test set HGB caught 13 of 18 frauds with one false alarm and cut the loss by 90 %. (2) The effect of imbalance handling depends on the model: SMOTE is essential for boosting and unnecessary for RF and LR; undersampling worked for no model. (3) Accuracy, and even ROC-AUC, is misleading on this dataset. (4) For both models whose threshold we analysed (GNB and IF) the default 0.5 threshold was not cost-optimal; a cost-based threshold reduced the GNB cost by 74 % against flagging nothing. (5) All tree models miss the same small frauds whose V14/V12/V17 values look normal. (6) In this sample a time-based split did not lower performance. Future work: XGBoost/LightGBM and soft-voting or stacking ensembles, probability calibration, SHAP explanations and a cost-based threshold for the final model.</p>
+<p>On a shared, leakage-free infrastructure we compared seven model families built by five members. Main findings: (1) Tuned HGB + SMOTE gave the highest CV PR-AUC (0.820 ± 0.029); the lowest standard deviation belongs to RF (0.801 ± 0.024). RF and LR follow closely, with overlapping mean ± std intervals. On the test set HGB caught 13 of 18 frauds with one false alarm and cut the loss by 90 %. (2) The effect of imbalance handling depends on the model: SMOTE is essential for boosting and unnecessary for RF and LR; undersampling worked for no model. (3) Accuracy, and even ROC-AUC, is misleading on this dataset. (4) For both models whose threshold we analysed (GNB and IF) the default 0.5 threshold was not cost-optimal; a cost-based threshold reduced the GNB cost by 74 % against flagging nothing. (5) All tree models miss the same small frauds whose V14/V12/V17 values look normal. (6) In this sample a time-based split did not lower performance. Future work: tuning XGBoost/LightGBM in the shared pipeline (so far only scanned with default settings), soft-voting or stacking ensembles, probability calibration, SHAP explanations and a cost-based threshold for the final model.</p>
 
 </div>
 
@@ -414,11 +415,11 @@
 <table class="sig">
 <thead><tr><th class="l">Member</th><th class="l">Parts of the work</th><th>Share</th><th>Signature</th></tr></thead>
 <tbody>
-<tr><td class="l">Yunus Emre Tanrıverdi (221015009)</td><td class="l">Shared infrastructure (data, split, CV folds, pipeline, evaluation, <code>tune.py</code>, <code>run_all.py</code>), Dummy baseline, Logistic Regression and its tuning, README</td><td>20 %</td><td></td></tr>
-<tr><td class="l">Umut Ağrıman (221015040)</td><td class="l">Gaussian NB, Isolation Forest and its wrapper, tuning, cost/threshold analysis and its figures</td><td>20 %</td><td></td></tr>
-<tr><td class="l">Mehmet Kağıtlı (221015024)</td><td class="l">Decision Tree (4 variants), tuning, tree result notes</td><td>20 %</td><td></td></tr>
-<tr><td class="l">Fatma Betül Denizli (220105032)</td><td class="l">HistGradientBoosting (4 variants), tuning, ablation study, final model</td><td>20 %</td><td></td></tr>
-<tr><td class="l">Ömer Faruk Kanat (221015042)</td><td class="l">EDA and figures, LazyPredict, RF/GB (<code>src/models/omer.py</code>), DT/LR experiments, RF/LR ablation, final test evaluation, error analysis, overfitting, time-based split, KNN and undersampling experiments, final notebook, report</td><td>20 %</td><td></td></tr>
+<tr><td class="l">Yunus Emre Tanrıverdi (221015009)</td><td class="l">Shared infrastructure (data, split, CV folds, pipeline, evaluation, <code>tune.py</code>, <code>run_all.py</code>), Dummy baseline, Logistic Regression and its tuning, README</td><td>20 %</td><td><img src="figures/sig_yunus.png" alt="Signature of Yunus Emre Tanrıverdi"></td></tr>
+<tr><td class="l">Umut Ağrıman (221015040)</td><td class="l">Gaussian NB, Isolation Forest and its wrapper, tuning, cost/threshold analysis and its figures</td><td>20 %</td><td><img src="figures/sig_umut.png" alt="Signature of Umut Ağrıman"></td></tr>
+<tr><td class="l">Mehmet Kağıtlı (221015024)</td><td class="l">Decision Tree (4 variants), tuning, tree result notes</td><td>20 %</td><td><img src="figures/sig_mehmet.png" alt="Signature of Mehmet Kağıtlı"></td></tr>
+<tr><td class="l">Fatma Betül Denizli (220105032)</td><td class="l">HistGradientBoosting (4 variants), tuning, ablation study, final model</td><td>20 %</td><td><img src="figures/sig_betul.png" alt="Signature of Fatma Betül Denizli"></td></tr>
+<tr><td class="l">Ömer Faruk Kanat (221015042)</td><td class="l">EDA and figures, LazyPredict, RF/GB (<code>src/models/omer.py</code>), DT/LR experiments, RF/LR ablation, final test evaluation, error analysis, overfitting, time-based split, KNN and undersampling experiments, final notebook, report</td><td>20 %</td><td><img src="figures/sig_omer.png" alt="Signature of Ömer Faruk Kanat"></td></tr>
 </tbody></table>
 
 <h2>Appendix B: Integrity Statement</h2>
@@ -427,11 +428,11 @@
 <table class="sig">
 <thead><tr><th class="l">Member</th><th>Signature</th></tr></thead>
 <tbody>
-<tr><td class="l">Yunus Emre Tanrıverdi</td><td></td></tr>
-<tr><td class="l">Umut Ağrıman</td><td></td></tr>
-<tr><td class="l">Mehmet Kağıtlı</td><td></td></tr>
-<tr><td class="l">Fatma Betül Denizli</td><td></td></tr>
-<tr><td class="l">Ömer Faruk Kanat</td><td></td></tr>
+<tr><td class="l">Yunus Emre Tanrıverdi</td><td><img src="figures/sig_yunus.png" alt="Signature of Yunus Emre Tanrıverdi"></td></tr>
+<tr><td class="l">Umut Ağrıman</td><td><img src="figures/sig_umut.png" alt="Signature of Umut Ağrıman"></td></tr>
+<tr><td class="l">Mehmet Kağıtlı</td><td><img src="figures/sig_mehmet.png" alt="Signature of Mehmet Kağıtlı"></td></tr>
+<tr><td class="l">Fatma Betül Denizli</td><td><img src="figures/sig_betul.png" alt="Signature of Fatma Betül Denizli"></td></tr>
+<tr><td class="l">Ömer Faruk Kanat</td><td><img src="figures/sig_omer.png" alt="Signature of Ömer Faruk Kanat"></td></tr>
 </tbody></table>
 <p class="noindent small">Group 9 · Date: 6 December 2026</p>
 
