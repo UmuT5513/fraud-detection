@@ -33,31 +33,6 @@ for every model. Next: compare with the other members' supervised models and app
 thresholds once on the test set. Who: Umut (`src/models/umut.py`,
 `notebooks/umut_cost_threshold.ipynb`).
 
-<<<<<<< HEAD
-## Week 2: 2026-11-30 – 12-02
-
-Ömer started with exploratory data analysis on the 50,000-row sample: class distribution (49,908 normal
-vs 92 fraud, 0.184 %), Amount and Time distributions, correlation bar chart, heatmap and boxplots for
-V1-V28. Applied RobustScaler to Time and Amount (V1-V28 already PCA-scaled). Ran a LazyPredict scan
-across 26 classifiers to shortlist candidates, then trained Decision Tree, Random Forest, Logistic
-Regression and Gradient Boosting with SMOTE inside an imblearn Pipeline. 5-fold stratified CV results
-(PR-AUC mean ± std): DT 0.437 ± 0.058, RF 0.816 ± 0.033, LR 0.131 ± 0.015, GB 0.562 ± 0.014. Random
-Forest is the clear leader. Plotted Precision-Recall curves for all four models. Next: hyperparameter
-tuning, failed-experiment documentation, research questions. Who: Ömer (`notebooks/omer.ipynb`).
-
-## Week 3: 2026-12-03 – 12-06
-
-Ömer ran GridSearchCV for Random Forest and Gradient Boosting with SMOTE in the pipeline. Best RF
-(max_depth=None, min_samples_split=5, n_estimators=100) reached CV F1 0.829; best GB (learning_rate=0.2,
-max_depth=7, n_estimators=200) reached CV F1 0.788. Documented two failed approaches: KNN (CV F1 0.403,
-extremely slow on 50 k rows) and random undersampling (training set collapsed to 148 rows, poor
-generalisation). Added confusion matrices for all models. For Research Q3 (time-based vs random split),
-sorted by Time and used the first 80 % as train, last 20 % as test: RF PR-AUC improved from 0.74
-(random) to 0.83 (time-based), and GB from 0.74 to 0.83, suggesting the temporal structure helps rather
-than hurts. Plotted feature-importance bar charts for RF and GB (V14, V17, V12 most important). Started
-report preparation. Next: finish report, slides, final model selection, Isolation Forest / class_weight
-experiments. Who: Ömer (`notebooks/omer.ipynb`, `results/`).
-=======
 ## Week 2: 2026-11-30 – 12-06
 
 Yunus added Logistic Regression with the four imbalance variants and grid-searched `C` and
@@ -80,8 +55,40 @@ while the tuned tree (entropy, depth 5, at least 5 rows per leaf, no resampling)
 in `results/cv_results.csv` (0.776). SMOTE and undersampling did not help the tree. Next: include the tree in the final
 model comparison and the cost / threshold analysis. Who: Mehmet (`src/models/mehmet.py`,
 `report/notes_decision_tree.md`).
->>>>>>> origin/main
+
+Ömer did the EDA (class balance, Amount/Time distributions, correlations, boxplots), a
+LazyPredict scan of 26 classifiers and Decision Tree, Random Forest, Logistic Regression and
+Gradient Boosting (sklearn) with SMOTE in `notebooks/omer.ipynb`. On the shared CV folds Random
+Forest was the strongest of these (PR-AUC 0.774 ± 0.058 with SMOTE, 0.801 ± 0.024 without
+imbalance handling); an ablation showed that neither SMOTE nor class weights improve RF or
+Logistic Regression. Also tried: GridSearchCV for RF and GB (scored on F1), KNN and random
+undersampling (both failed), Isolation Forest, and a time-based split, which gave higher, not
+lower, test PR-AUC than the random split (only 18 test frauds, so the difference is uncertain).
+Next: move the notebook models into `src/models/omer.py`, final model selection, report.
+Who: Ömer (`notebooks/omer.ipynb`, `results/omer_*.csv`, `report/figures/omer_*.png`).
+
+Betül added HistGradientBoosting in `src/models/betul.py` with the four imbalance variants and
+tuned the smote variant (learning rate, iterations, leaves, L2) on PR-AUC. Default HGB + SMOTE
+reached 0.808 ± 0.055 and the tuned model 0.820 ± 0.029, the best and most stable CV score of
+the team; without imbalance handling it collapsed to 0.293 ± 0.132. Her ablation
+(`notebooks/betul_ablation.py`) showed that SMOTE is the step that matters (−0.515 without it),
+scaling has no effect, and turning off the automatic early stopping does not rescue the
+unweighted model. Who: Betül (`src/models/betul.py`, `report/notes_gradient_boosting.md`).
+
+## Week 3: 2026-12-06
+
+Ömer moved Random Forest and Gradient Boosting into `src/models/omer.py` and ran the full
+`run_all.py` (41 model/variant jobs, about 5–7 minutes), so every model is now in
+`results/cv_results.csv`. Random Forest scored 0.801 ± 0.024 without imbalance handling and
+0.676 ± 0.055 with undersampling; classic Gradient Boosting improved with SMOTE (0.622 → 0.712),
+like HGB. The report was written from all members' results. Who: Ömer, whole team (report).
 
 ## Final model selection
 
-TODO: which model + variant was chosen, why, and its single evaluation on the held-out test set.
+**HistGradientBoosting_tuned_smote** (Betül), chosen on CV before the test set was used: the
+highest mean PR-AUC (0.820) and the lowest std (0.029); Random Forest (0.801 ± 0.024) and tuned
+Logistic Regression (0.769 ± 0.038) are within one std. Single evaluation on the held-out test set
+(10,000 rows, 18 frauds, threshold 0.5): PR-AUC 0.738, ROC-AUC 0.960, precision 0.93, recall
+0.72 (13 TP, 1 FP, 5 FN), F1 0.81, cost 288 against 2,765 for flagging nothing (−90 %). The best
+model of every member was also scored once on the test set for comparison
+(`results/final_test_results.csv`).

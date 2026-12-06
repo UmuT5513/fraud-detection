@@ -11,11 +11,14 @@ sample, train/test split, cross-validation folds, preprocessing and metrics.
 
 | Name | Student number | Model file | Model(s) |
 |------|----------------|------------|----------|
-| Umut Ağrıman | TODO | `src/models/umut.py` | Gaussian Naive Bayes, Isolation Forest |
-| Yunus Emre Tanrıverdi | TODO | `src/models/yunus.py` | Logistic Regression |
+| Yunus Emre Tanrıverdi | 221015009 | `src/models/yunus.py`, `src/models/baseline.py` | Logistic Regression, DummyClassifier baseline |
+| Umut Ağrıman | 221015040 | `src/models/umut.py` | Gaussian Naive Bayes, Isolation Forest |
 | Mehmet Kağıtlı | 221015024 | `src/models/mehmet.py` | Decision Tree |
-| TODO | TODO | `src/models/TODO.py` | TODO |
-| TODO | TODO | `src/models/TODO.py` | TODO |
+| Fatma Betül Denizli | 220105032 | `src/models/betul.py` | HistGradientBoosting |
+| Ömer Faruk Kanat | 221015042 | `src/models/omer.py` | Random Forest, Gradient Boosting |
+
+The report is in `report/` (Turkish draft `report_TR_v4.html` / `.pdf`; final English version
+TODO).
 
 ## Research questions
 
@@ -26,34 +29,68 @@ sample, train/test split, cross-validation folds, preprocessing and metrics.
 
 ## Main results
 
-Best variant per model family, 5-fold CV on the train set (from `results/cv_results.csv`),
-sorted by PR-AUC. Recall and F1 are at the default 0.5 threshold. TODO: add the tree models
-and the final test-set result.
+### Cross-validation (model selection)
 
-| Model | Variant | PR-AUC (mean ± std) | Recall | F1 |
-|-------|---------|---------------------|--------|----|
-| LogisticRegression_tuned_none (C=0.1, L1) | none | 0.769 ± 0.038 | 0.569 | 0.680 |
-| GaussianNB_tuned | smote | 0.740 ± 0.060 | 0.407 | 0.537 |
-| DecisionTree_mehmet_tuned_none (entropy, depth 5, leaf 5) | none | 0.724 ± 0.082 | 0.702 | 0.776 |
-| IsolationForest_normal_only_tuned | none | 0.415 ± 0.077 | 0.663 | 0.331 |
-| TODO: Random Forest / Gradient Boosting | TODO | TODO | TODO | TODO |
-| DummyClassifier (baseline) | none | 0.002 ± 0.000 | 0.000 | 0.000 |
+Best variant per model family, 5-fold CV on the train set (from `results/cv_results.csv`),
+sorted by PR-AUC. Recall and F1 are at the default 0.5 threshold.
+
+| Model | Member | Variant | PR-AUC (mean ± std) | Recall | F1 |
+|-------|--------|---------|---------------------|--------|----|
+| HistGradientBoosting_tuned_smote (lr 0.3, 300 iter, 15 leaves, L2 1) | Betül | smote | **0.820 ± 0.029** | 0.838 | 0.795 |
+| HistGradientBoosting (default) | Betül | smote | 0.808 ± 0.055 | 0.851 | 0.809 |
+| RandomForest (default) | Ömer | none | 0.801 ± 0.024 | 0.730 | 0.794 |
+| LogisticRegression_tuned_none (C=0.1, L1) | Yunus | none | 0.769 ± 0.038 | 0.569 | 0.680 |
+| GaussianNB_tuned (var_smoothing 100) | Umut | smote | 0.740 ± 0.060 | 0.407 | 0.537 |
+| DecisionTree_mehmet_tuned_none (entropy, depth 5, leaf 5) | Mehmet | none | 0.724 ± 0.082 | 0.702 | 0.776 |
+| GradientBoosting (default) | Ömer | smote | 0.712 ± 0.054 | 0.809 | 0.536 |
+| IsolationForest_normal_only_tuned | Umut | none | 0.415 ± 0.077 | 0.663 | 0.331 |
+| DummyClassifier (baseline) | Yunus | none | 0.002 ± 0.000 | 0.000 | 0.000 |
+
+The top three differ by less than one standard deviation (only 74 frauds, 14–15 per fold).
+
+### Final model and test set
+
+**Final model: `HistGradientBoosting_tuned_smote`**, chosen on CV before looking at the test
+set (highest mean and lowest std). On the held-out test set (10,000 rows, 18 frauds, threshold
+0.5) it reaches PR-AUC 0.738, precision 0.93, recall 0.72 (13 of 18 frauds, 1 false alarm).
+Cost (missed fraud amount + 5 per false alarm) falls from 2,765 (flag nothing) to 288 (−90 %).
+The best model of every member on the test set is in `results/final_test_results.csv`.
+
+### Main findings
+
+- The effect of imbalance handling depends on the model: SMOTE is essential for boosting
+  (HGB 0.293 → 0.808) but lowers PR-AUC for Random Forest and Logistic Regression. Random
+  undersampling was the weakest variant for every model.
+- Accuracy is misleading: a model that never flags fraud gets 99.82 % accuracy.
+- The default 0.5 threshold is not cost-optimal for any model; a cost-based threshold cut the
+  cost of the tuned GaussianNB by 74 % (honest, out-of-fold estimate).
+- In this sample a time-based split did not lower test PR-AUC compared with a random split.
 
 ## Who did what
 
-TODO: one line per member (the signed contribution table is in the report).
+All five members contributed equally (20 % each; the signed contribution table is in the report).
 
-- **Umut Ağrıman:** Gaussian Naive Bayes and Isolation Forest models with hyperparameter tuning
-  (`src/models/umut.py`, `results/tuning/`), and the cost / threshold analysis
-  (`notebooks/umut_cost_threshold.ipynb`, `report/figures/umut_*.png`, `results/umut_thresholds.csv`).
 - **Yunus Emre Tanrıverdi:** shared infrastructure (data download and sampling, stratified
   split and CV folds, leakage-free preprocessing and imbalance pipeline, evaluation and OOF
   export, model registry and `run_all.py`, tuning helper `src/tune.py`, baseline), Logistic
   Regression with hyperparameter tuning (`src/models/yunus.py`,
   `report/notes_logistic_regression.md`).
+- **Umut Ağrıman:** Gaussian Naive Bayes and Isolation Forest models with hyperparameter tuning
+  (`src/models/umut.py`, `results/tuning/`), and the cost / threshold analysis
+  (`notebooks/umut_cost_threshold.ipynb`, `report/figures/umut_*.png`, `results/umut_thresholds.csv`).
 - **Mehmet Kağıtlı:** Decision Tree with the four imbalance variants and hyperparameter tuning of
   `criterion`, `max_depth` and `min_samples_leaf` (`src/models/mehmet.py`,
   `results/tuning/DecisionTree_mehmet_*.csv`, `report/notes_decision_tree.md`).
+- **Fatma Betül Denizli:** HistGradientBoosting with the four imbalance variants and
+  hyperparameter tuning (`src/models/betul.py`, `results/tuning/HistGradientBoosting_smote.csv`),
+  ablation study of the pipeline steps (`notebooks/betul_ablation.py`,
+  `results/betul_ablation.csv`), `report/notes_gradient_boosting.md`. Her model is the final model.
+- **Ömer Faruk Kanat:** exploratory data analysis and figures, LazyPredict scan, Decision Tree /
+  Random Forest / Logistic Regression / Gradient Boosting experiments, GridSearchCV for RF and GB,
+  KNN and undersampling experiments, RF/LR ablation, time-based vs random split, error and
+  overfitting analysis (`notebooks/omer.ipynb`, `results/omer_*.csv`, `report/figures/omer_*.png`);
+  Random Forest and Gradient Boosting in the shared pipeline (`src/models/omer.py`); final
+  test-set evaluation of every member's best model (`results/final_test_results.csv`); report.
 
 ## Dataset
 
@@ -64,7 +101,7 @@ TODO: one line per member (the signed contribution table is in the report).
 | kagglehub id | `mlg-ulb/creditcardfraud` (dataset version 3) |
 | Downloaded on | 2026-11-26 |
 | Size | 284,807 transactions, 492 frauds (0.172%), 31 columns, ~144 MB |
-| License | See [References and data license](#references-and-data-license) |
+| License | Open Data Commons Database Contents License (DbCL) v1.0, http://opendatacommons.org/licenses/dbcl/1.0/ |
 | Suggested citation | See [References and data license](#references-and-data-license) |
 
 Columns: `Time` (seconds since the first transaction), `V1`–`V28` (PCA components,
@@ -81,6 +118,9 @@ py -3.13 -m venv .venv                     # or any installed Python >= 3.10
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 ```
+
+An Anaconda base environment with the same package versions also works (scikit-learn 1.6.1,
+imbalanced-learn 0.13.0), e.g. `& "$env:USERPROFILE\anaconda3\python.exe" run_all.py`.
 
 If PowerShell refuses to run `Activate.ps1`, either run
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or skip activation and call
@@ -112,7 +152,23 @@ python run_all.py                  # cross-validate all registered models
 python run_all.py --only baseline  # only the models in src/models/baseline.py
 ```
 
-`run_all.py` prints the metrics of every model/variant and the total run time.
+`run_all.py` prints the metrics of every model/variant and the total run time. The full run
+(21 specs, 41 model/variant jobs) takes about 5–7 minutes on a 20-core laptop (about 20 minutes
+of total fit time, folds run in parallel); the slowest job is `GradientBoosting` with SMOTE
+(~95 s per fold).
+
+Other analyses (not part of `run_all.py`):
+
+```powershell
+python notebooks/betul_ablation.py   # HGB ablation -> results/betul_ablation.csv (1-2 min)
+```
+
+- `notebooks/umut_cost_threshold.ipynb`: cost / threshold analysis on the OOF predictions
+  (run `python run_all.py --only umut` first so the OOF files exist).
+- `notebooks/omer.ipynb`: EDA, LazyPredict, RF/GB/LR/DT experiments, ablation, time-based
+  split, error analysis, final test evaluation and report figures. The LazyPredict cell alone
+  takes about 17 minutes (LabelSpreading and LabelPropagation); skip it to run the rest in a
+  few minutes.
 
 ## Reproducibility: SEED = 5009
 
@@ -321,10 +377,19 @@ Add a short weekly group summary to `JOURNAL.md`.
 ```
 .
 ├── data/                   # creditcard.csv (git-ignored, downloaded locally)
-├── notebooks/              # exploration and analysis notebooks
-├── report/                 # final report and figures
+├── notebooks/
+│   ├── omer.ipynb          # EDA, experiments, final test evaluation, report figures
+│   ├── umut_cost_threshold.ipynb  # cost / threshold analysis
+│   └── betul_ablation.py   # HistGradientBoosting ablation study
+├── report/
+│   ├── report_TR_v4.html / .pdf   # report (IEEE two-column)
+│   ├── notes_*.md          # per-model result notes (LR, DT, GB)
+│   └── figures/            # all report figures (omer_*, umut_*)
 ├── results/
 │   ├── cv_results.csv      # CV metrics, one row per model + variant (committed)
+│   ├── final_test_results.csv  # single test-set evaluation of each member's best model
+│   ├── betul_ablation.csv, omer_*.csv  # ablation, notebook CV/test results
+│   ├── umut_thresholds.csv # cost-optimal thresholds
 │   ├── timings.csv         # fit times (git-ignored)
 │   ├── tuning/             # grid-search results per model + variant (committed)
 │   └── oof/                # out-of-fold predictions (git-ignored)
@@ -338,8 +403,11 @@ Add a short weekly group summary to `JOURNAL.md`.
 │   └── models/
 │       ├── __init__.py     # ModelSpec
 │       ├── baseline.py     # DummyClassifier baseline
+│       ├── betul.py        # HistGradientBoosting
 │       ├── mehmet.py       # Decision Tree
-│       └── umut.py         # Gaussian Naive Bayes, Isolation Forest
+│       ├── omer.py         # Random Forest, Gradient Boosting
+│       ├── umut.py         # Gaussian Naive Bayes, Isolation Forest
+│       └── yunus.py        # Logistic Regression
 ├── run_all.py              # discovers src/models/* and runs CV for every spec
 ├── requirements.txt        # pinned package versions
 ├── JOURNAL.md              # weekly group log
@@ -348,5 +416,14 @@ Add a short weekly group summary to `JOURNAL.md`.
 
 ## References and data license
 
-TODO: dataset license and the suggested citation, both taken from the Kaggle page
+**License:** Open Data Commons Database Contents License (DbCL) v1.0
+(http://opendatacommons.org/licenses/dbcl/1.0/), as stated on the Kaggle page
 (https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud).
+
+**Citation:** the dataset page asks users to cite the ULB papers on this dataset, e.g.
+
+> A. Dal Pozzolo, O. Caelen, R. A. Johnson and G. Bontempi, "Calibrating probability with
+> undersampling for unbalanced classification," in *Proc. IEEE Symposium Series on Computational
+> Intelligence (SSCI)*, 2015, pp. 159–166, doi: 10.1109/SSCI.2015.33.
+
+The full reference list of the project is in the report.
