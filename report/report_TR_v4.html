@@ -43,6 +43,10 @@
   .ref p { text-indent: -16pt; padding-left: 16pt; margin-bottom: 2pt; }
   .small { font-size: 7.8pt; }
   code { font-family: Consolas, "Courier New", monospace; font-size: 7.6pt; }
+  .sig td { height: 16pt; }
+  .ref, code, a { hyphens: manual; }
+  a { color: inherit; text-decoration: none; }
+  .nw { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -82,14 +86,22 @@
 
 <p>Dal Pozzolo ve ark. [1], bu çalışmada kullandığımız ULB veri setinin kaynağı olan çalışmada dolandırıcılık tespitini uygulayıcı gözüyle incelemiş; dengesizlik, kavram kayması ve etiketlerin geç gelmesi sorunlarını tartışmış, alt örnekleme ve topluluk yöntemlerinin yararlı olduğunu göstermiştir. Aynı yazarlar [2], alt örneklemenin sınıf öncüllerini değiştirerek olasılık tahminlerini bozduğunu ve kalibrasyon gerektirdiğini göstermiştir; biz de alt örneklemenin bütün modellerde en zayıf ve en kararsız yöntem olduğunu gözlemledik.</p>
 
-<p>Chawla ve ark. [3], azınlık örnekleri ile komşuları arasında doğrusal interpolasyonla sentetik örnek üreten SMOTE'u önermiştir. SMOTE'u Lemaître ve ark.'nın [7] imbalanced-learn kütüphanesindeki <code>Pipeline</code> ile yalnızca eğitim katlarına uyguladık. Breiman'ın [4] Rastgele Ormanı, önyükleme örnekleri ve rastgele özellik alt kümeleri üzerinde eğitilen ağaçların ortalamasıyla varyansı düşürür. Liu ve ark. [5], anomalilerin daha az rastgele bölmeyle izole edildiği fikrine dayanan Yalıtım Ormanını önermiştir; bunu etiket kullanmayan bir temel olarak denedik.</p>
+<p>Chawla ve ark. [3], bir azınlık örneği ile <i>k</i> en yakın azınlık komşusundan biri arasında doğrusal interpolasyonla sentetik örnek üreten SMOTE'u önermiş ve çoğunluk sınıfının alt örneklenmesiyle birlikte kullanıldığında yalnız alt örneklemeden daha iyi ROC performansı verdiğini göstermiştir. Biz SMOTE'un yararlı olduğunu varsaymadık: her modelde sınıf ağırlığı ve alt örneklemeyle karşılaştırdık; artırma modelleri için vazgeçilmez, RF, LR ve derin ağaçlar için zararlı çıktı.</p>
+
+<p>Lemaître ve ark. [7], aşırı ve alt örnekleme yöntemlerini ve örnekleyicilerin yalnızca eğitim sırasında çalıştığı bir <code>Pipeline</code>'ı içeren, scikit-learn uyumlu imbalanced-learn kütüphanesini geliştirmiştir. Biz bu kütüphaneyi genişletmedik, kullandık. <code>Pipeline</code> sayesinde SMOTE her ÇD katının yalnızca eğitim kısmında çalışır ve hiçbir sentetik örnek doğrulama veya test katına girmez; ayrımdan önce örnekleme yapmak bilgi sızdırır ve skorları şişirir.</p>
+
+<p>Breiman [4], önyükleme örnekleri ve her bölmede rastgele bir özellik alt kümesiyle eğitilen ağaçların ortalamasını alan Rastgele Ormanı önermiş ve genelleme hatasının tek tek ağaçların gücüne ve ağaçlar arasındaki korelasyona bağlı olduğunu göstermiştir. Breiman yöntemi çoğunlukla dengeli veri setlerinde denemiştir; biz 543:1 dengesizlik altında inceledik ve hiçbir dengesizlik yöntemine ihtiyaç duymadığını gördük (yöntemsiz 0,801, SMOTE ile 0,774).</p>
+
+<p>Liu ve ark. [5], anomalilerin “az ve farklı” olduğu, bu yüzden daha az rastgele bölmeyle izole edildiği fikrine dayanan Yalıtım Ormanını önermiştir; yöntem etiket gerektirmez ve küçük alt örneklemlerle (ağaç başına 256 nokta) çalışır. Biz onu aynı katlarda denetimli modellerle, ROC-AUC yerine PR-AUC ve bir maliyet modeliyle karşılaştırdık: açıkça daha zayıf kaldı (0,415'e karşı 0,72–0,82), her tür örnekleme ona zarar verdi ve yazarların önerisinin aksine tuning ağaç başına bütün eğitim setini seçti.</p>
+
+<p>Friedman [10], fonksiyon tahminini fonksiyon uzayında bir optimizasyon problemi olarak ele almış ve her yeni ağacı kayıp fonksiyonunun negatif gradyanına uyduran gradyan artırma yöntemini önermiştir. Biz bu yöntemi aşırı dengesiz bir veri setine uyguladık ve dengesizlik yöntemi olmadan başarısız olduğunu gösterdik (PR-AUC 0,293). Ke ve ark. [11], klasik gradyan artırmanın her bölme noktası için bütün veriyi taramasından kaynaklanan yavaşlığı GOSS ve EFB teknikleriyle çözen LightGBM'i önermiş ve eğitimi 20 kattan fazla hızlandırırken doğruluğu korumuştur. Kullandığımız <code>HistGradientBoostingClassifier</code> bu yaklaşımdan esinlenen histogram tabanlı bir uygulamadır; GOSS ve EFB kullanmadık, modeli hızı ve <code>class_weight</code> desteği için seçtik.</p>
 
 <p>Saito ve Rehmsmeier [6], dengesiz verilerde kesinlik–duyarlılık (PR) eğrisinin ROC eğrisinden daha bilgilendirici olduğunu göstermiştir; ana metrik olarak PR-AUC seçmemizin gerekçesi budur. He ve Garcia [8], dengesiz veriden öğrenme yöntemlerini (örnekleme, maliyet duyarlı öğrenme, topluluklar) derlemiş ve en iyi yöntemin veriye ve sınıflandırıcıya bağlı olduğunu vurgulamıştır. Bizim ablasyon sonuçlarımız bu görüşü doğrudan destekler: aynı SMOTE adımı bir modelde vazgeçilmez, başka bir modelde zararlıdır.</p>
 
 <h2>III. Veri Seti ve Ön İşleme</h2>
 
 <h3>A. Veri Kaynağı</h3>
-<p>Veri seti Kaggle'daki “Credit Card Fraud Detection” setidir (ULB Machine Learning Group) [9]: <code>kaggle.com/datasets/mlg-ulb/creditcardfraud</code>, sürüm 3, indirme tarihi 26.11.2026, lisans Open Data Commons Database Contents License (DbCL) v1.0. Avrupalı kart sahiplerinin Eylül 2013'teki iki günlük işlemlerini içerir: 284.807 satır, 31 sütun, 492 sahte işlem (%0,172). <code>Time</code> ilk işlemden geçen saniye, <code>Amount</code> işlem tutarı, <code>V1–V28</code> gizlilik için PCA ile dönüştürülmüş özellikler, <code>Class</code> hedef değişkendir (1 = sahte).</p>
+<p>Veri seti Kaggle'daki “Credit Card Fraud Detection” setidir (ULB Machine Learning Group) [9]: <code>kaggle.com/datasets/<wbr><span class="nw">mlg-ulb/creditcardfraud</span></code>, sürüm 3, indirme tarihi 26.11.2026, lisans Open Data Commons Database Contents License (DbCL) v1.0. Avrupalı kart sahiplerinin Eylül 2013'teki iki günlük işlemlerini içerir: 284.807 satır, 31 sütun, 492 sahte işlem (%0,172). <code>Time</code> ilk işlemden geçen saniye, <code>Amount</code> işlem tutarı, <code>V1–V28</code> gizlilik için PCA ile dönüştürülmüş özellikler, <code>Class</code> hedef değişkendir (1 = sahte).</p>
 
 <h3>B. Örnekleme ve Ayrım</h3>
 <p>Proje kuralı gereği <code>df.sample(n=50000, random_state=5009)</code> ile 50.000 satır örnekledik: 49.908 normal, 92 sahte (%0,184; orijinal orana yakın). Örneklem %80/%20 katmanlı olarak ayrıldı: eğitim 40.000 satır (74 sahte), test 10.000 satır (18 sahte). Eksik değer yoktur. Model seçimi yalnızca eğitim setindeki 5 katlı katmanlı çapraz doğrulama (ÇD) ile yapıldı; her doğrulama katında yalnızca 14–15 sahte işlem vardır, bu yüzden tek bir sahteciliği kaçırmak recall'u yaklaşık 7 puan değiştirir. Bütün sonuçları ortalama ± standart sapma olarak veriyoruz.</p>
@@ -127,7 +139,7 @@
 
 <p><b>Rastgele Orman (RF).</b> <i>B</i> ağacın her biri bir önyükleme örneği ve her bölmede rastgele bir özellik alt kümesiyle eğitilir; tahmin ağaçların ortalamasıdır [4]: <i>p̂</i>(<i>x</i>) = (1/<i>B</i>) Σ<sub><i>b</i></sub> <i>p̂</i><sub><i>b</i></sub>(<i>x</i>). Ortalama alma varyansı düşürür.</p>
 
-<p><b>Gradyan Artırma (GB, HGB).</b> Sığ ağaçları sırayla, önceki modelin kayıp fonksiyonunun negatif gradyanına uydurur: <i>F</i><sub><i>m</i></sub>(<i>x</i>) = <i>F</i><sub><i>m</i>−1</sub>(<i>x</i>) + η<i>h</i><sub><i>m</i></sub>(<i>x</i>). Klasik <code>GradientBoostingClassifier</code> (GB) ve özellikleri en fazla 255 kutuya bölen, LightGBM benzeri, çok daha hızlı ve <code>class_weight</code> destekleyen <code>HistGradientBoostingClassifier</code> (HGB) denendi.</p>
+<p><b>Gradyan Artırma (GB, HGB).</b> Sığ ağaçları sırayla, önceki modelin kayıp fonksiyonunun negatif gradyanına uydurur: <i>F</i><sub><i>m</i></sub>(<i>x</i>) = <i>F</i><sub><i>m</i>−1</sub>(<i>x</i>) + η<i>h</i><sub><i>m</i></sub>(<i>x</i>) [10]. Klasik <code>GradientBoostingClassifier</code> (GB) ve özellikleri en fazla 255 kutuya bölen, LightGBM benzeri [11], çok daha hızlı ve <code>class_weight</code> destekleyen <code>HistGradientBoostingClassifier</code> (HGB) denendi.</p>
 
 <p><b>Gaussian Naive Bayes (GNB).</b> Özelliklerin sınıf içinde bağımsız ve normal dağılımlı olduğunu varsayar. <code>var_smoothing</code>, en büyük varyansın bir katını bütün varyanslara ekler; büyük değerlerde model en yakın sınıf ortalaması sınıflandırıcısına yaklaşır.</p>
 
@@ -139,7 +151,7 @@
 
 <h2>V. Deney Düzeni</h2>
 
-<p><b>Ortak altyapı.</b> Bütün üyeler aynı modülleri kullandı: <code>src/data.py</code> (örneklem, ayrım, ÇD katları), <code>src/pipeline.py</code> (ön işleme ve dengesizlik varyantları), <code>src/evaluate.py</code> (ÇD metrikleri ve OOF tahminleri), <code>src/tune.py</code> (aynı katlarda ızgara arama). Her üye modellerini <code>src/models/&lt;isim&gt;.py</code> dosyasına <code>ModelSpec</code> olarak ekledi (Ömer'in notebook'ta geliştirdiği RF ve GB modelleri de sonradan <code>src/models/omer.py</code>'ye taşındı); <code>python run_all.py</code> bütün modelleri bulur ve sonuçları <code>results/cv_results.csv</code>'ye yazar. <code>notebooks/final_project.ipynb</code> bütün üyelerin deneylerini 5,6 dakikada baştan sona yeniden üretir: bütün modellerin ÇD'si, tuning sonuçları, iki ablasyon, maliyet analizi, final test, hata analizi ve zaman tabanlı ayrım. Yavaş LazyPredict taraması ve yeniden tuning bayrakla kapalıdır. Notebook, Umut'un maliyet sonuçlarını kuruşu kuruşuna aynı üretir. Altyapının tutarlılığını şöyle doğruladık: Ömer'in notebook'ta kurduğu Karar Ağacı + SMOTE ile Mehmet'in altyapıdaki aynı modeli birebir aynı sonucu verdi (0,2134 ± 0,0629).</p>
+<p><b>Ortak altyapı.</b> Bütün üyeler aynı modülleri kullandı: <code>src/data.py</code> (örneklem, ayrım, ÇD katları), <code>src/pipeline.py</code> (ön işleme ve dengesizlik varyantları), <code>src/evaluate.py</code> (ÇD metrikleri ve OOF tahminleri), <code>src/tune.py</code> (aynı katlarda ızgara arama). Her üye modellerini <code>src/models/&lt;isim&gt;.py</code> dosyasına <code>ModelSpec</code> olarak ekledi (Ömer'in notebook'ta geliştirdiği RF ve GB modelleri de sonradan <code>src/models/omer.py</code>'ye taşındı); <code>python run_all.py</code> bütün modelleri bulur ve sonuçları <code>results/cv_results.csv</code>'ye yazar. <code>notebooks/final_project.ipynb</code> bütün üyelerin deneylerini yaklaşık 6–8 dakikada baştan sona yeniden üretir: bütün modellerin ÇD'si, tuning sonuçları, iki ablasyon, maliyet analizi, final test, hata analizi ve zaman tabanlı ayrım. Tek başına yaklaşık 17 dakika süren deneme amaçlı LazyPredict taraması yalnızca yorum satırı olarak durur, yeniden tuning ise bayrakla kapalıdır. Notebook, Umut'un maliyet sonuçlarını kuruşu kuruşuna aynı üretir. Altyapının tutarlılığını şöyle doğruladık: Ömer'in notebook'ta kurduğu Karar Ağacı + SMOTE ile Mehmet'in altyapıdaki aynı modeli birebir aynı sonucu verdi (0,2134 ± 0,0629).</p>
 
 <p><b>Metrikler.</b> Ana metrik PR-AUC'dir ve <code>average_precision</code> ile hesaplandı. Recall, precision ve F1 varsayılan 0,5 eşiğinde, ROC-AUC yalnızca referans olarak verildi. Not: PR eğrisinin altını yamuk (trapez) yöntemiyle hesaplamak, skorları neredeyse yalnızca 0/1 olan modellerde iyimser sonuç verir. Örneğin Karar Ağacının test PR-AUC'si yamuk yöntemiyle 0,547, average precision ile 0,269'dur. Bu yüzden bütün tablolarda average precision kullandık.</p>
 
@@ -159,13 +171,13 @@
 <tr class="sep"><td class="l">RF (Ömer)*</td><td class="l">ağaç{50,100,200}, derinlik{10,20,∞}, min_split{2,5}</td><td>100, ∞, 5</td><td>F1 0,816 → 0,829</td></tr>
 <tr><td class="l">GB (Ömer)*</td><td class="l">ağaç{50,100,200}, derinlik{3,5,7}, η{0,01;0,1;0,2}</td><td>200, 7, 0,2</td><td>F1 0,562 → 0,788</td></tr>
 </tbody></table>
-<div class="tnote">Değerler PR-AUC'dir. *Ömer'in aramaları notebook'ta F1 ile puanlandı; diğer bütün aramalar ortak <code>src/tune.py</code> ile PR-AUC kullandı. HGB'de kazanç (+0,012) standart sapmanın içindedir, ama standart sapma 0,055'ten 0,029'a düştü, yani model daha kararlı hale geldi.</div>
+<div class="tnote">Değerler PR-AUC'dir. *Ömer'in aramaları notebook'ta F1 ile puanlandı; diğer bütün aramalar ortak <code>src/tune.py</code> ile PR-AUC kullandı. HGB'de kazanç (+0,012) standart sapmanın içindedir, ama standart sapma 0,055'ten 0,029'a düştü, yani model daha kararlı hale geldi. HGB'de en iyi öğrenme oranı (η = 0,3) ızgaranın kenarında çıktı; daha büyük değerler denenmedi.</div>
 
 <h2>VI. Sonuçlar</h2>
 
 <h3>A. Model Karşılaştırması (Çapraz Doğrulama)</h3>
 
-<p>Tablo II, her model ailesinin en iyi varyantını gösterir. En yüksek ortalamayı ve en düşük standart sapmayı Betül'ün ayarlanmış HGB modeli verdi. Ancak ilk üç model (HGB, RF, LR) arasındaki farklar standart sapmaların içinde kalıyor; 74 sahtecilikle bu modelleri ÇD ile kesin olarak sıralamak mümkün değildir. Mehmet'in ayarlanmış ağacı 0,5 eşiğinde en yüksek F1'lerden birine (0,776) sahiptir ve kuralları doğrudan okunabilir.</p>
+<p>Tablo II, her model ailesinin en iyi varyantını gösterir. En yüksek ortalama PR-AUC'yi Betül'ün ayarlanmış HGB modeli verdi (0,820 ± 0,029); ayarlama standart sapmayı 0,055'ten 0,029'a düşürdü. En düşük standart sapma ise RF'dedir (0,024). Ancak ilk üç model (HGB, RF, LR) arasındaki farklar standart sapmaların içinde kalıyor; 74 sahtecilikle bu modelleri ÇD ile kesin olarak sıralamak mümkün değildir. Mehmet'in ayarlanmış ağacı 0,5 eşiğinde en yüksek F1'lerden birine (0,776) sahiptir ve kuralları doğrudan okunabilir.</p>
 
 <div class="tcap">Tablo II<br>Her Model Ailesinin En İyi Varyantı (5 Katlı ÇD, Eğitim: 40.000 İşlem, 74 Sahte)</div>
 <table>
@@ -228,7 +240,7 @@
 
 <h3>D. Final Model Seçimi ve Test Seti</h3>
 
-<p>Final modeli test setine bakmadan önce ÇD sonuçlarına göre seçtik: <b>ayarlanmış HGB + SMOTE</b>. En yüksek ortalama PR-AUC'ye ve en düşük standart sapmaya sahiptir. Rastgele Orman ikinci adaydır. Karşılaştırma amacıyla her üyenin en iyi modelini de ortak altyapıyla tüm eğitim setinde yeniden eğitip test setinde (10.000 işlem, 18 sahte) bir kez değerlendirdik (Tablo V). Test setinde yalnızca 18 sahtecilik olduğundan bir sahtecilik recall'u 5,6 puan değiştirir.</p>
+<p>Final modeli test setine bakmadan önce ÇD sonuçlarına göre seçtik: <b>ayarlanmış HGB + SMOTE</b>. En yüksek ortalama PR-AUC'ye sahiptir ve ayarlamayla standart sapması 0,029'a inmiştir. Rastgele Orman, en düşük standart sapmayla (0,024) ikinci adaydır. Karşılaştırma amacıyla her üyenin en iyi modelini de ortak altyapıyla tüm eğitim setinde yeniden eğitip test setinde (10.000 işlem, 18 sahte) bir kez değerlendirdik (Tablo V). Test setinde yalnızca 18 sahtecilik olduğundan bir sahtecilik recall'u 5,6 puan değiştirir.</p>
 
 <div class="tcap">Tablo V<br>Test Seti Sonuçları (Eşik 0,5; Maliyet € = Kaçırılan Tutar + 5 × YP)</div>
 <table>
@@ -258,7 +270,22 @@
 
 <p><b>Kaçırılan sahtecilikler.</b> RF'nin kaçırdığı 5 sahtecilik, DT ve GB'nin kaçırdıklarıyla <i>aynı işlemlerdir</i>. Bu işlemlerin ayırt edici özellikleri normal işlemlere benzer. Medyanlar kaçırılan / yakalanan / normal sırasıyla şöyledir: V14 −0,93 / −7,24 / 0,07; V12 0,14 / −6,04 / 0,14; V17 −0,15 / −6,10 / −0,07. Bu işlemler aynı zamanda küçük tutarlıdır (medyan 1,79 €; beşin dördü 5 €'nun altında, toplam 283 €). LR bu beş işlemin üçünü yakaladı, ama bunun bedeli 208 yanlış alarm oldu. Ağaç modellerinin hepsinin V14 benzeri özelliklere dayanması, bu tür “normal görünen” sahtecilikleri yapısal bir kör nokta haline getiriyor. Umut'un maliyet analizine göre küçük tutarlı sahteciliklerin kaçırılması maliyet açısından da en az zararlı hatadır (Bölüm VI-G).</p>
 
-<div class="tcap">Tablo VI<br>Aşırı Öğrenme: Eğitim, ÇD ve Test F1 (Ömer, SMOTE)</div>
+<p>Final notebook bu kontrolü final model için tekrarlar (Tablo VI). HGB, RF'nin kaçırdığı beş test sahteciliğinin tam olarak aynısını kaçırır; ayarlanmış LR de 0,5 eşiğinde aynılarını kaçırır. HGB bu beş işlemin hepsine sıfıra yakın sahtecilik olasılığı verir; yani makul hiçbir eşik, çok sayıda yanlış alarm vermeden bunları yakalayamaz. Yalnızca biri (276 €) 4 €'dan büyüktür. Beşinde de V14, V12, V10 ve V17 normal işlemlerin medyanlarına yakındır; yakalanan 13 sahteciliğin hepsinde ise V14 −5'in altındadır.</p>
+
+<div class="tcap">Tablo VI<br>Final Modelin Kaçırdığı Beş Test Sahteciliği</div>
+<table>
+<thead><tr><th class="l">İşlem</th><th>Tutar €</th><th>V14</th><th>V12</th><th>V10</th><th>V17</th></tr></thead>
+<tbody>
+<tr><td class="l">Kaçırılan 1</td><td>1,18</td><td>−0,01</td><td>0,69</td><td>−0,05</td><td>−0,87</td></tr>
+<tr><td class="l">Kaçırılan 2</td><td>276,17</td><td>−2,14</td><td>0,18</td><td>−1,43</td><td>1,78</td></tr>
+<tr><td class="l">Kaçırılan 3</td><td>0,69</td><td>1,07</td><td>−0,08</td><td>0,22</td><td>−0,22</td></tr>
+<tr><td class="l">Kaçırılan 4</td><td>3,14</td><td>−2,95</td><td>0,14</td><td>0,23</td><td>1,71</td></tr>
+<tr><td class="l">Kaçırılan 5</td><td>1,79</td><td>−0,93</td><td>0,04</td><td>1,01</td><td>−0,15</td></tr>
+<tr class="sep"><td class="l">Medyan, yakalanan 13 sahte</td><td>99,99</td><td>−7,24</td><td>−6,04</td><td>−5,18</td><td>−6,10</td></tr>
+<tr><td class="l">Medyan, normal (test)</td><td>22,00</td><td>0,07</td><td>0,14</td><td>−0,09</td><td>−0,07</td></tr>
+</tbody></table>
+
+<div class="tcap">Tablo VII<br>Aşırı Öğrenme: Eğitim, ÇD ve Test F1 (Ömer, SMOTE)</div>
 <table>
 <thead><tr><th class="l">Model</th><th>Eğitim F1</th><th>ÇD F1</th><th>Test F1</th></tr></thead>
 <tbody>
@@ -268,11 +295,13 @@
 <tr><td class="l">Gradyan Artırma</td><td>0,698</td><td>0,562</td><td>0,473</td></tr>
 </tbody></table>
 
-<p>Tam derinlikteki tek ağaç eğitim setini ezberledi (F1 1,00 → 0,44); Mehmet'in derinlik ve yaprak sınırlaması bu sorunu çözdü (PR-AUC 0,463 → 0,724). RF de eğitim setini ezberliyor, ama yüzlerce ağacın ortalaması varyansı düşürdüğü için genelleme yapabiliyor (ÇD 0,82, test 0,84). LR'nin bütün F1 değerleri birbirine yakın ve düşük; buradaki sorun aşırı öğrenme değil, SMOTE nedeniyle 0,5 eşiğinin aşırı alarm üretmesidir. Final adaylarında PR-AUC ile de tablo aynı (eğitim / ÇD / test): HGB 1,000 / 0,820 / 0,738 ve RF 1,000 / 0,801 / 0,729 eğitim setine tam uyuyor; ayarlanmış LR (0,764 / 0,769 / 0,758) ve GNB (0,708 / 0,740 / 0,720) ise hiç fark göstermiyor.</p>
+<p>Tam derinlikteki tek ağaç eğitim setini ezberledi (F1 1,00 → 0,44); Mehmet'in derinlik ve yaprak sınırlaması bu sorunu çözdü (PR-AUC 0,463 → 0,724). RF de eğitim setini ezberliyor, ama yüzlerce ağacın ortalaması varyansı düşürdüğü için genelleme yapabiliyor (ÇD 0,82, test 0,84). LR'nin bütün F1 değerleri birbirine yakın ve düşük; buradaki sorun aşırı öğrenme değil, SMOTE nedeniyle 0,5 eşiğinin aşırı alarm üretmesidir. Final adaylarında PR-AUC ile de tablo aynı (eğitim / ÇD / test): HGB 1,000 / 0,820 / 0,738 ve RF 1,000 / 0,801 / 0,729 eğitim setine tam uyuyor; ayarlanmış LR (0,764 / 0,769 / 0,758) ve GNB (0,708 / 0,740 / 0,720) ise hiç fark göstermiyor (Şekil 12).</p>
 
-<figure><img src="figures/omer_fig09.png" style="width:78%"><figcaption><b>Şekil 12.</b> RF'nin en önemli 15 özelliği (Ömer). V14 (≈0,21) açık ara birincidir; onu V12, V10 ve V17 izler. Bu sıralama korelasyon analiziyle (Şekil 4) ve kutu grafikleriyle (Şekil 6) tutarlıdır. Önem birkaç özelliğe yayılmıştır.</figcaption></figure>
+<figure><img src="figures/final_fig_overfit.png"><figcaption><b>Şekil 12.</b> Her üyenin en iyi modelinin eğitim, ÇD ve test PR-AUC'si (final notebook). Ağaç toplulukları eğitim setine tam uyar ve ÇD'den teste yaklaşık 0,08 kaybeder; LR ve GNB'de neredeyse hiç fark yoktur ama tavanları daha düşüktür. En çok kaybeden tek ağaçtır (0,903 → 0,694); Yalıtım Ormanı üçünde de düşüktür.</figcaption></figure>
 
-<figure><img src="figures/omer_fig10.png" style="width:78%"><figcaption><b>Şekil 13.</b> GB'nin en önemli 15 özelliği (Ömer). V14 tek başına önemin ≈%82'sini taşıyor, ikinci özellik (V20) yalnızca ≈0,04'te kalıyor. GB'nin tek bir özelliğe bu kadar dayanması, V14 değeri normal görünen sahteciliklerde başarısız olma riskini artırır; hata analizinde kaçırılan işlemler tam olarak bunlardır.</figcaption></figure>
+<figure><img src="figures/omer_fig09.png" style="width:78%"><figcaption><b>Şekil 13.</b> RF'nin en önemli 15 özelliği (Ömer). V14 (≈0,21) açık ara birincidir; onu V12, V10 ve V17 izler. Bu sıralama korelasyon analiziyle (Şekil 4) ve kutu grafikleriyle (Şekil 6) tutarlıdır. Önem birkaç özelliğe yayılmıştır.</figcaption></figure>
+
+<figure><img src="figures/omer_fig10.png" style="width:78%"><figcaption><b>Şekil 14.</b> GB'nin en önemli 15 özelliği (Ömer). V14 tek başına önemin ≈%82'sini taşıyor, ikinci özellik (V20) yalnızca ≈0,04'te kalıyor. GB'nin tek bir özelliğe bu kadar dayanması, V14 değeri normal görünen sahteciliklerde başarısız olma riskini artırır; hata analizinde kaçırılan işlemler tam olarak bunlardır.</figcaption></figure>
 
 <h3>F. Aynı Modelin Farklı Uygulamaları</h3>
 
@@ -289,7 +318,7 @@
 
 <p>Eşik, eğitim setinin out-of-fold (OOF) tahminleri üzerinde seçildi; test seti kullanılmadı. Hiç alarm vermemenin maliyeti 8.667 €, her işlemi işaretlemenin maliyeti 199.630 €'dur. Aynı veri üzerinde seçilen eşik iyimser olacağından Umut “dürüst” bir tahmin de hesapladı: eşik dört katta seçilip beşinci katta uygulandı.</p>
 
-<div class="tcap">Tablo VII<br>Maliyet-Optimal Eşikler (OOF, FP_COST = 5)</div>
+<div class="tcap">Tablo VIII<br>Maliyet-Optimal Eşikler (OOF, FP_COST = 5)</div>
 <table>
 <thead><tr><th class="l">Model</th><th>0,5'te maliyet</th><th>Opt. maliyet</th><th>Dürüst</th><th>Alarm</th><th>Rec.</th><th>Prec.</th></tr></thead>
 <tbody>
@@ -298,21 +327,44 @@
 <tr><td class="l">Hiç alarm verme</td><td colspan="2">8.667</td><td>8.667</td><td>0</td><td>0</td><td>—</td></tr>
 </tbody></table>
 
-<figure><img src="figures/umut_pr_curves.png" style="width:90%"><figcaption><b>Şekil 14.</b> Eğitim OOF tahminlerinde Umut'un modellerinin PR eğrileri; noktalar maliyet-optimal eşiklerdir. Ayarlanmış GNB, recall 0,8'e kadar precision'ı ≈0,85'te tutuyor. Varsayılan GNB'nin eğrisi, ≈600 işleme 1,0 olasılık verdiği için ≈0,11'de düz kalıyor. Yalıtım Ormanı modelleri (AP 0,38 ve 0,16) denetimli modelin belirgin biçimde altında.</figcaption></figure>
+<figure><img src="figures/umut_pr_curves.png" style="width:90%"><figcaption><b>Şekil 15.</b> Eğitim OOF tahminlerinde Umut'un modellerinin PR eğrileri; noktalar maliyet-optimal eşiklerdir. Ayarlanmış GNB, recall 0,8'e kadar precision'ı ≈0,85'te tutuyor. Varsayılan GNB'nin eğrisi, ≈600 işleme 1,0 olasılık verdiği için ≈0,11'de düz kalıyor. Yalıtım Ormanı modelleri (AP 0,38 ve 0,16) denetimli modelin belirgin biçimde altında.</figcaption></figure>
 
-<figure><img src="figures/umut_cost_vs_alerts.png"><figcaption><b>Şekil 15.</b> Alarm sayısına göre toplam maliyet (Umut). Daireler maliyet-optimal noktayı, kareler varsayılan 0,5 eşiğini gösterir. Varsayılan eşik hiçbir model için optimal değildir.</figcaption></figure>
+<figure><img src="figures/umut_cost_vs_alerts.png"><figcaption><b>Şekil 16.</b> Alarm sayısına göre toplam maliyet (Umut). Daireler maliyet-optimal noktayı, kareler varsayılan 0,5 eşiğini gösterir. Varsayılan eşik hiçbir model için optimal değildir.</figcaption></figure>
 
 <p>Bulgular: (i) Maliyet tabanlı eşik, GNB'nin maliyetini 7.402'den 2.285'e (hiç alarm vermemeye göre −%74) düşürdü. 40.000 işlemde 71 alarm verdi, recall 0,80, precision 0,85 oldu. (ii) Yalıtım Ormanı etiket kullanmadan maliyeti %45 azalttı, ama yakalanan sahtecilik başına yaklaşık beş kat daha fazla alarm üretti. (iii) Recall bilinçli olarak 0,8 civarında kalıyor, çünkü sahteciliklerin %47'si 5 €'nun altındadır ve bunları kaçırmak bir yanlış alarmı incelemekten ucuzdur. (iv) Ayarlanmış GNB'nin dengesizlik yöntemi olmayan sürümünde skorlar dar bir bantta (0,40–0,43) toplanıyor ve bu bant katlar arasında kayıyor. Bu yüzden sabit skor eşiği taşınamıyor (dürüst maliyet 3.376). “En yüksek skorlu %k işlemi işaretle” şeklindeki sıra kuralı bu sorunu çözdü (2.242).</p>
 
-<figure><img src="figures/umut_fp_cost_sensitivity.png"><figcaption><b>Şekil 16.</b> Yanlış alarm maliyetine göre dürüst recall (Umut). FP_COST 1'den 50'ye çıkarken ayarlanmış GNB'nin recall'u ≈0,80'de sabit kalıyor; Yalıtım Ormanının recall'u ise 0,82'den 0,16'ya düşüyor.</figcaption></figure>
+<figure><img src="figures/umut_fp_cost_sensitivity.png"><figcaption><b>Şekil 17.</b> Yanlış alarm maliyetine göre dürüst recall (Umut). FP_COST 1'den 50'ye çıkarken ayarlanmış GNB'nin recall'u ≈0,80'de sabit kalıyor; Yalıtım Ormanının recall'u ise 0,82'den 0,16'ya düşüyor.</figcaption></figure>
 
 <h3>H. Rastgele ve Zaman Tabanlı Ayrım (AS3)</h3>
 
-<p>Ömer, örneklemi <code>Time</code>'a göre sıralayıp ilk %80'i eğitim, son %20'yi test olarak kullandı. Ölçekleyici ve SMOTE yalnızca eğitim kısmına uyduruldu ve test kısmında yine 18 sahtecilik vardı. Beklentimizin aksine zaman tabanlı ayrım daha <i>yüksek</i> PR-AUC verdi (Şekil 17).</p>
+<p>Ömer, örneklemi <code>Time</code>'a göre sıralayıp ilk %80'i eğitim, son %20'yi test olarak kullandı. Ölçekleyici ve SMOTE yalnızca eğitim kısmına uyduruldu ve test kısmında yine 18 sahtecilik vardı. Beklentimizin aksine zaman tabanlı ayrım daha <i>yüksek</i> PR-AUC verdi (Şekil 18).</p>
 
-<figure><img src="figures/omer_fig12.png"><figcaption><b>Şekil 17.</b> Rastgele ve zaman tabanlı ayrımda test PR-AUC'si (Ömer; bu grafikte PR-AUC yamuk yöntemiyle hesaplanmıştır). RF 0,74 → 0,83, GB 0,74 → 0,83, LR 0,66 → 0,78, DT 0,55 → 0,55.</figcaption></figure>
+<figure><img src="figures/omer_fig12.png"><figcaption><b>Şekil 18.</b> Rastgele ve zaman tabanlı ayrımda test PR-AUC'si (Ömer; bu grafikte PR-AUC yamuk yöntemiyle hesaplanmıştır). RF 0,74 → 0,83, GB 0,74 → 0,83, LR 0,66 → 0,78, DT 0,55 → 0,55.</figcaption></figure>
 
-<p>Deneyi final notebook'ta her üyenin en iyi modeli ve average precision ile tekrarladık (rastgele → zaman tabanlı): HGB 0,738 → 0,819, RF 0,729 → 0,817, LR 0,758 → 0,858, GNB 0,720 → 0,793, ama DT 0,694 → 0,505. Beş modelden dördü yine sonraki zaman diliminde daha yüksek skor aldı; yalnızca en kararsız model olan tek ağaç daha kötü sonuç verdi.</p>
+<p>Deneyi final notebook'ta her üyenin en iyi modeli ve average precision ile tekrarladık (rastgele → zaman tabanlı): HGB 0,738 → 0,819, RF 0,729 → 0,817, LR 0,758 → 0,858, GNB 0,720 → 0,793, ama DT 0,694 → 0,505. Beş modelden dördü yine sonraki zaman diliminde daha yüksek skor aldı; yalnızca en kararsız model olan tek ağaç daha kötü sonuç verdi (Şekil 19).</p>
+
+<figure><img src="figures/final_fig_time_split.png"><figcaption><b>Şekil 19.</b> Her üyenin en iyi modelinin rastgele katmanlı ayrımda ve zaman tabanlı ayrımda (zaman aralığının ilk %80'i eğitim, son %20'si test; iki test setinde de 18 sahte işlem) test PR-AUC'si (average precision).</figcaption></figure>
+
+<h3>I. Doğruluk ve PR-AUC (AS2)</h3>
+
+<p>Ömer'in deneme amaçlı LazyPredict taraması 26 sınıflandırıcıyı varsayılan ayarlarla ve dengesizlik yöntemi olmadan (yalnızca ölçekleme) eğitim setinde eğitip test setinde puanladı; Tablo IX bir seçki gösterir. Hiçbir sahteciliği işaretlemeyen Dummy dahil her model en az %98 doğruluk ve 0,98'in üzerinde ağırlıklı F1 alır; yani bu iki metrik işe yaramaz bir modeli iyisinden ayıramaz. Sınıf bazında recall'ların ortalaması olan dengeli doğruluk ayırır: Dummy'de 0,50, en iyi ağaç topluluklarında 0,86'dır. Ancak dengeli doğruluk da precision sorununu gizler. Gaussian NB'nin dengeli doğruluğu 0,85 ile en iyi modellere yakındır, ama %97,98 doğruluğu yaklaşık 200 hatalı sınıflandırma demektir; bunların neredeyse hepsi yanlış alarmdır ve yakalanan sahtecilik sayısı yalnızca 13'tür. HGB'ye ilham veren LightGBM varsayılan ayarlarla sonlara yakındır (0,64); bu, Bölüm VI-B'deki ağırlıksız HGB'nin çöküşüyle uyumludur. Bu yüzden modelleri PR-AUC ile seçtik ve yanında precision ile recall'u raporladık.</p>
+
+<div class="tcap">Tablo IX<br>LazyPredict Taraması (Ömer): Test Seti, Dengesizlik Yöntemi Yok</div>
+<table>
+<thead><tr><th class="l">Model</th><th>Doğruluk</th><th>Dengeli doğr.</th><th>Ağırlıklı F1</th></tr></thead>
+<tbody>
+<tr><td class="l">XGBoost</td><td>0,9995</td><td>0,861</td><td>0,9995</td></tr>
+<tr><td class="l">Extra Trees</td><td>0,9994</td><td>0,861</td><td>0,9994</td></tr>
+<tr><td class="l">Rastgele Orman</td><td>0,9994</td><td>0,861</td><td>0,9994</td></tr>
+<tr><td class="l">k-En Yakın Komşu</td><td>0,9993</td><td>0,861</td><td>0,9993</td></tr>
+<tr><td class="l">Karar Ağacı</td><td>0,9989</td><td>0,861</td><td>0,9989</td></tr>
+<tr><td class="l">Gaussian NB</td><td>0,9798</td><td>0,851</td><td>0,9882</td></tr>
+<tr><td class="l">Lojistik Regresyon</td><td>0,9992</td><td>0,778</td><td>0,9991</td></tr>
+<tr><td class="l">SVC</td><td>0,9989</td><td>0,694</td><td>0,9987</td></tr>
+<tr><td class="l">LightGBM</td><td>0,9933</td><td>0,636</td><td>0,9951</td></tr>
+<tr><td class="l">Dummy</td><td>0,9982</td><td>0,500</td><td>0,9973</td></tr>
+</tbody></table>
+<div class="tnote">LazyPredict yalnızca deneme amaçlıydı. Yaklaşık 17 dakika sürdüğü için (iki yarı denetimli model 7–9 dakika sürüyor) final notebook'ta kodu yorum satırı olarak bırakıldı ve kayıtlı sonuç yüklenir.</div>
 
 <h2>VII. İşe Yaramayan Denemeler</h2>
 <ul>
@@ -330,21 +382,24 @@
 
 <p><b>AS1 – Dengesizlik.</b> Evrensel bir en iyi yöntem yoktur. Boosting modelinde (HGB) SMOTE vazgeçilmezdir ve class_weight'ten iyidir (0,808'e karşı 0,739). RF ve LR'de dengesizlik yöntemi PR-AUC'yi artırmaz; yalnızca 0,5 eşiğini kaydırır. Bu durumda dengesizlik yöntemi yerine eşiği maliyete göre seçmek daha basit ve şeffaftır. Alt örnekleme hiçbir modelde işe yaramadı; Yalıtım Ormanında ise her türlü yeniden örnekleme zararlıdır. Bu sonuçlar He ve Garcia'nın [8] yöntemin sınıflandırıcıya bağlı olduğu görüşüyle uyumludur.</p>
 
-<p><b>AS2 – Doğruluk.</b> Ömer'in LazyPredict taramasında 26 sınıflandırıcının neredeyse hepsi %99,1–%99,95 doğruluk ve 0,99'un üzerinde (ağırlıklı) F1 aldı; Dummy bile 0,998 doğruluk aldı. Aynı modellerin dengeli doğrulukları ise 0,50–0,86 arasındaydı. ROC-AUC de yanıltıcı olabiliyor: varsayılan GNB ROC-AUC 0,956 ile PR-AUC 0,097 aldı; test setinde en yüksek ROC-AUC'ye sahip LR'nin precision'ı ise %7'ydi. Dengesiz problemlerde PR-AUC, recall ve precision birlikte raporlanmalıdır [6].</p>
+<p><b>AS2 – Doğruluk.</b> Ömer'in LazyPredict taramasında (Tablo IX) 26 sınıflandırıcının neredeyse hepsi %99,1–%99,95 doğruluk ve 0,99'un üzerinde (ağırlıklı) F1 aldı; Dummy bile 0,998 doğruluk aldı. Aynı modellerin dengeli doğrulukları ise 0,50–0,86 arasındaydı. ROC-AUC de yanıltıcı olabiliyor: varsayılan GNB ROC-AUC 0,956 ile PR-AUC 0,097 aldı; test setinde en yüksek ROC-AUC'ye sahip LR'nin precision'ı ise %7'ydi. Dengesiz problemlerde PR-AUC, recall ve precision birlikte raporlanmalıdır [6].</p>
 
 <p><b>AS3 – Zaman tabanlı ayrım.</b> Bu örneklemde rastgele ayrım performansı abartmadı; aksine zaman tabanlı ayrımda RF, GB, HGB, LR ve GNB daha iyiydi (yalnızca tek ağaç daha kötüydü). Olası açıklamalar şunlardır: (i) veri yalnızca iki günü kapsadığı için kavram kayması zayıftır; (ii) test setinde yalnızca 18 sahtecilik vardır ve fark büyük ölçüde rastlantısal olabilir; (iii) son %20'lik dilimdeki sahtecilikler daha kolay ayırt ediliyor olabilir. Yine de zaman tabanlı ayrım, geçmişle eğitilip gelecekte kullanılan gerçek bir sistemi daha iyi temsil eder ve daha uzun dönemli verilerde tercih edilmelidir.</p>
 
 <p><b>Denetimli ve denetimsiz.</b> Etiketler büyük fark yaratıyor: en iyi Yalıtım Ormanı ÇD'de 0,415, denetimli modeller ise 0,72–0,82 aldı. Yine de etiket gerektirmeden maliyeti %45 azaltabilmesi, etiketlerin geç geldiği gerçek sistemlerde onu yararlı bir ilk filtre yapar.</p>
 
-<p><b>Sınırlılıklar.</b> (i) Eğitimde 74, testte 18 sahtecilik olduğundan bütün metriklerin belirsizliği yüksektir. (ii) Test setine birden fazla modelle bakıldı (Ömer'in notebook'u ve Tablo V); final model test setinden önce ÇD'ye göre seçildi, diğer satırlar yalnızca karşılaştırma amaçlıdır. (iii) Ömer'in aramaları F1 ile, diğerleri PR-AUC ile puanlandı. (iv) PCA anonimleştirmesi nedeniyle V14'ün neden önemli olduğu alan bilgisiyle açıklanamaz. (v) FP_COST = 5 bir varsayımdır (etkisi Şekil 16'da görülür). (vi) Zaman tabanlı ayrım iki günlük veriyle ve tek bir ayrımla sınırlıdır.</p>
+<p><b>Sınırlılıklar.</b> (i) Eğitimde 74, testte 18 sahtecilik olduğundan bütün metriklerin belirsizliği yüksektir. (ii) Test setine birden fazla modelle bakıldı (Ömer'in notebook'u ve Tablo V); final model test setinden önce ÇD'ye göre seçildi, diğer satırlar yalnızca karşılaştırma amaçlıdır. (iii) Ömer'in aramaları F1 ile, diğerleri PR-AUC ile puanlandı. (iv) PCA anonimleştirmesi nedeniyle V14'ün neden önemli olduğu alan bilgisiyle açıklanamaz. (v) FP_COST = 5 bir varsayımdır (etkisi Şekil 17'da görülür). (vi) Zaman tabanlı ayrım iki günlük veriyle ve tek bir ayrımla sınırlıdır.</p>
 
 <p><b>Etik, adalet ve gizlilik.</b> Orijinal özellikler veri sağlayıcı tarafından PCA ile anonimleştirilmiştir ve kart sahiplerinin kimliği veriden çıkarılamaz (KVKK/GDPR). Veride demografik bilgi olmadığı için adalet analizi yapılamadı; gerçek bir sistemde eğitim verisindeki önyargılar belirli müşteri gruplarının kartlarının daha sık bloke edilmesine yol açabilir. Yanlış alarm, müşterinin kartının haksız yere engellenmesi demektir. Bu yüzden eşik yalnızca kaybedilen paraya göre değil müşteri deneyimine göre de seçilmeli ve model düzenli olarak denetlenmelidir.</p>
 
 <h2>IX. Sonuç ve Gelecek Çalışmalar</h2>
 
-<p>Ortak ve sızıntısız bir altyapı üzerinde beş üyenin yedi model ailesini karşılaştırdık. Temel bulgular şunlardır: (1) Ayarlanmış HGB + SMOTE en yüksek ve en kararlı ÇD PR-AUC'sini verdi (0,820 ± 0,029); RF ve LR standart sapma içinde yakındır. Test setinde HGB 18 sahteciliğin 13'ünü tek yanlış alarmla yakaladı ve kaybı %90 azalttı. (2) Dengesizlik yönteminin etkisi modele bağlıdır: SMOTE boosting için şart, RF ve LR için gereksizdir. Alt örnekleme hiçbir modelde işe yaramadı. (3) Doğruluk ve hatta ROC-AUC bu veri setinde yanıltıcıdır. (4) Varsayılan 0,5 eşiği hiçbir model için optimal değildir; maliyet tabanlı eşik maliyeti %74 azalttı. (5) Bütün ağaç modelleri, V14/V12/V17 değerleri normal görünen aynı küçük tutarlı sahtecilikleri kaçırıyor. (6) Bu örneklemde zaman tabanlı ayrım performansı düşürmedi. Gelecekte XGBoost/LightGBM ve yumuşak oylama veya yığma (stacking) toplulukları, olasılık kalibrasyonu, SHAP ile açıklanabilirlik ve final modele maliyet tabanlı eşik uygulanması denenebilir.</p>
+<p>Ortak ve sızıntısız bir altyapı üzerinde beş üyenin yedi model ailesini karşılaştırdık. Temel bulgular şunlardır: (1) Ayarlanmış HGB + SMOTE en yüksek ÇD PR-AUC'sini verdi (0,820 ± 0,029); en düşük standart sapma RF'dedir (0,801 ± 0,024). RF ve LR, HGB'ye standart sapma içinde yakındır. Test setinde HGB 18 sahteciliğin 13'ünü tek yanlış alarmla yakaladı ve kaybı %90 azalttı. (2) Dengesizlik yönteminin etkisi modele bağlıdır: SMOTE boosting için şart, RF ve LR için gereksizdir. Alt örnekleme hiçbir modelde işe yaramadı. (3) Doğruluk ve hatta ROC-AUC bu veri setinde yanıltıcıdır. (4) Varsayılan 0,5 eşiği hiçbir model için optimal değildir; maliyet tabanlı eşik maliyeti %74 azalttı. (5) Bütün ağaç modelleri, V14/V12/V17 değerleri normal görünen aynı küçük tutarlı sahtecilikleri kaçırıyor. (6) Bu örneklemde zaman tabanlı ayrım performansı düşürmedi. Gelecekte XGBoost/LightGBM ve yumuşak oylama veya yığma (stacking) toplulukları, olasılık kalibrasyonu, SHAP ile açıklanabilirlik ve final modele maliyet tabanlı eşik uygulanması denenebilir.</p>
 
-<h2>Kaynaklar</h2>
+</div>
+
+<div class="cols" style="break-before: page;">
+<h2 style="margin-top:0">Kaynaklar</h2>
 <div class="ref">
 <p>[1] A. Dal Pozzolo, O. Caelen, Y.-A. Le Borgne, S. Waterschoot, and G. Bontempi, “Learned lessons in credit card fraud detection from a practitioner perspective,” <i>Expert Systems with Applications</i>, vol. 41, no. 10, pp. 4915–4928, 2014, doi: 10.1016/j.eswa.2014.02.026.</p>
 <p>[2] A. Dal Pozzolo, O. Caelen, R. A. Johnson, and G. Bontempi, “Calibrating probability with undersampling for unbalanced classification,” in <i>Proc. IEEE Symp. Series on Computational Intelligence (SSCI)</i>, 2015, pp. 159–166, doi: 10.1109/SSCI.2015.33.</p>
@@ -352,13 +407,15 @@
 <p>[4] L. Breiman, “Random forests,” <i>Machine Learning</i>, vol. 45, no. 1, pp. 5–32, 2001, doi: 10.1023/A:1010933404324.</p>
 <p>[5] F. T. Liu, K. M. Ting, and Z.-H. Zhou, “Isolation forest,” in <i>Proc. 8th IEEE Int. Conf. Data Mining (ICDM)</i>, 2008, pp. 413–422, doi: 10.1109/ICDM.2008.17.</p>
 <p>[6] T. Saito and M. Rehmsmeier, “The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets,” <i>PLOS ONE</i>, vol. 10, no. 3, e0118432, 2015, doi: 10.1371/journal.pone.0118432.</p>
-<p>[7] G. Lemaître, F. Nogueira, and C. K. Aridas, “Imbalanced-learn: A Python toolbox to tackle the curse of imbalanced datasets in machine learning,” <i>J. Machine Learning Research</i>, vol. 18, no. 17, pp. 1–5, 2017.</p>
+<p>[7] G. Lemaître, F. Nogueira, and C. K. Aridas, “Imbalanced-learn: A Python toolbox to tackle the curse of imbalanced datasets in machine learning,” <i>J. Machine Learning Research</i>, vol. 18, no. 17, pp. 1–5, 2017. [Online]. Available: <a href="http://jmlr.org/papers/v18/16-365.html">http://jmlr.org/papers/v18/16-365.html</a></p>
 <p>[8] H. He and E. A. Garcia, “Learning from imbalanced data,” <i>IEEE Trans. Knowledge and Data Engineering</i>, vol. 21, no. 9, pp. 1263–1284, 2009, doi: 10.1109/TKDE.2008.239.</p>
-<p>[9] Machine Learning Group – ULB, “Credit Card Fraud Detection,” Kaggle. [Online]. Available: https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud (accessed Nov. 26, 2026).</p>
+<p>[9] Machine Learning Group – ULB, “Credit Card Fraud Detection,” Kaggle. [Online]. Available: <a href="https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud">https://www.kaggle.com/datasets/<wbr><span class="nw">mlg-ulb/creditcardfraud</span></a> (accessed Nov. 26, 2026).</p>
+<p>[10] J. H. Friedman, “Greedy function approximation: A gradient boosting machine,” <i>Ann. Statist.</i>, vol. 29, no. 5, pp. 1189–1232, 2001, doi: 10.1214/aos/1013203451.</p>
+<p>[11] G. Ke, Q. Meng, T. Finley, T. Wang, W. Chen, W. Ma, Q. Ye, and T.-Y. Liu, “LightGBM: A highly efficient gradient boosting decision tree,” in <i>Proc. Advances in Neural Information Processing Systems (NIPS)</i>, vol. 30, 2017, pp. 3146–3154. [Online]. Available: <a href="https://papers.nips.cc/paper/6907-lightgbm-a-highly-efficient-gradient-boosting-decision-tree">https://papers.nips.cc/paper/<wbr>6907-lightgbm-a-highly-efficient-<wbr>gradient-boosting-decision-tree</a></p>
 </div>
 
 <h2>Ek A: Katkı Tablosu</h2>
-<table>
+<table class="sig">
 <thead><tr><th class="l">Üye</th><th class="l">Çalışmanın bölümleri</th><th>Pay</th><th>İmza</th></tr></thead>
 <tbody>
 <tr><td class="l">Yunus Emre Tanrıverdi (221015009)</td><td class="l">Ortak altyapı (veri, ayrım, ÇD katları, boru hattı, değerlendirme, <code>tune.py</code>, <code>run_all.py</code>), Dummy temel çizgisi, Lojistik Regresyon ve ayarlaması, README</td><td>%20</td><td></td></tr>
@@ -369,7 +426,18 @@
 </tbody></table>
 
 <h2>Ek B: Dürüstlük Beyanı</h2>
-<p class="noindent"><span class="todo">[EKİP KARARI: beyan metni]</span></p>
+<p class="noindent">Biz, aşağıda imzası bulunan Grup 9 üyeleri, bu raporun, kodun ve sonuçların Veri Madenciliği dönem projesi için kendi çalışmamız olduğunu beyan ederiz. Bütün deneyleri SEED = 5009 ile, depomuzdaki ortak altyapı üzerinde kendimiz çalıştırdık; rapordaki her sayı bu depodaki koddan gelir ve onunla yeniden üretilebilir. Yararlandığımız bütün kaynaklar (makaleler, kütüphane belgeleri ve veri seti) Kaynaklar bölümünde belirtilmiştir.</p>
+<p class="noindent">Gerektiği yerlerde, kodda hata ayıklama ve düzenleme ile raporun dili ve biçimi konusunda yapay zeka araçlarından (büyük dil modeli asistanları) yararlandık. Yapay zekanın her önerisini kendimiz kontrol ettik; bütün sonuçlar kendi kodumuz çalıştırılarak üretildi ve doğrulandı, her üye katkıda bulunduğu kısımları açıklayabilir (Ek A).</p>
+<table class="sig">
+<thead><tr><th class="l">Üye</th><th>İmza</th></tr></thead>
+<tbody>
+<tr><td class="l">Yunus Emre Tanrıverdi</td><td></td></tr>
+<tr><td class="l">Umut Ağrıman</td><td></td></tr>
+<tr><td class="l">Mehmet Kağıtlı</td><td></td></tr>
+<tr><td class="l">Fatma Betül Denizli</td><td></td></tr>
+<tr><td class="l">Ömer Faruk Kanat</td><td></td></tr>
+</tbody></table>
+<p class="noindent small">Grup 9 · Tarih: 6 Aralık 2026</p>
 
 </div>
 </body>

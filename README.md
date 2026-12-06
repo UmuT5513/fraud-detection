@@ -1,6 +1,6 @@
 # Credit Card Fraud Detection: Data Mining Term Project
 
-**Group TODO | SEED = 5009**
+**Group 9 | Topic 1 | SEED = 5009**
 
 Imbalanced binary classification on the Kaggle "Credit Card Fraud Detection" (ULB) dataset.
 Each team member tries their own model(s). This repository provides the **shared
@@ -14,7 +14,7 @@ sample, train/test split, cross-validation folds, preprocessing and metrics.
 | Yunus Emre Tanrıverdi | 221015009 | `src/models/yunus.py`, `src/models/baseline.py` | Logistic Regression, DummyClassifier baseline |
 | Umut Ağrıman | 221015040 | `src/models/umut.py` | Gaussian Naive Bayes, Isolation Forest |
 | Mehmet Kağıtlı | 221015024 | `src/models/mehmet.py` | Decision Tree |
-| Fatma Betül Denizli | 220105032 | `src/models/betul.py` | HistGradientBoosting |
+| Fatma Betül Denizli | 220105032 | `src/models/betul.py` | HistGradientBoosting (4 variants, tuning, ablation) |
 | Ömer Faruk Kanat | 221015042 | `src/models/omer.py` | Random Forest, Gradient Boosting |
 
 - **Report:** `report/G9_report.pdf` (English, IEEE two-column; source `report/report_EN.html`).
@@ -22,8 +22,9 @@ sample, train/test split, cross-validation folds, preprocessing and metrics.
 - **Slides:** `report/G9_slides.pdf` (source `report/slides_EN.html`).
 - **Everything in one place:** `notebooks/final_project.ipynb` reproduces the work of all five
   members end to end (EDA, CV of all models, tuning results, ablations, cost analysis, final test
-  evaluation, error analysis, time-based split) in about 6 minutes. The slow LazyPredict scan and
-  the re-tuning are switched off by flags at the top.
+  evaluation, error analysis, time-based split) in about 6–8 minutes (measured: 5.6 and 7.8 min). The exploratory
+  LazyPredict scan (~17 min, would exceed the 30-minute limit) is kept only as commented-out code
+  and its saved result is loaded; re-tuning is switched off by the `RUN_TUNING` flag at the top.
 
 ## Research questions
 
@@ -56,7 +57,7 @@ The top three differ by less than one standard deviation (only 74 frauds, 14–1
 ### Final model and test set
 
 **Final model: `HistGradientBoosting_tuned_smote`**, chosen on CV before looking at the test
-set (highest mean and lowest std). On the held-out test set (10,000 rows, 18 frauds, threshold
+set (highest mean PR-AUC; Random Forest, the runner-up, has the lowest std). On the held-out test set (10,000 rows, 18 frauds, threshold
 0.5) it reaches PR-AUC 0.738, precision 0.93, recall 0.72 (13 of 18 frauds, 1 false alarm).
 Cost (missed fraud amount + 5 per false alarm) falls from 2,765 (flag nothing) to 288 (−90 %).
 The best model of every member on the test set is in `results/final_test_results.csv`.

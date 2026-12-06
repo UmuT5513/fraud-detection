@@ -42,6 +42,9 @@
   .small { font-size: 7.8pt; }
   code { font-family: Consolas, "Courier New", monospace; font-size: 7.6pt; }
   .sig td { height: 16pt; }
+  .ref, code, a { hyphens: manual; }
+  a { color: inherit; text-decoration: none; }
+  .nw { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -81,14 +84,22 @@
 
 <p>Dal Pozzolo et al. [1], the source of the ULB dataset we use, studied fraud detection from a practitioner's perspective; they discussed class imbalance, concept drift and delayed labels and showed that undersampling and ensembles are useful. The same authors [2] showed that undersampling distorts the class priors and therefore the predicted probabilities, which then need calibration; we likewise observed that undersampling was the weakest and least stable strategy for every model.</p>
 
-<p>Chawla et al. [3] proposed SMOTE, which creates synthetic minority samples by linear interpolation between a minority sample and its neighbours. We applied SMOTE only to the training folds through the <code>Pipeline</code> of the imbalanced-learn library of Lemaître et al. [7]. Breiman's Random Forest [4] reduces variance by averaging trees trained on bootstrap samples with random feature subsets. Liu et al. [5] proposed the Isolation Forest, based on the idea that anomalies are isolated by fewer random splits; we used it as a baseline that does not need labels.</p>
+<p>Chawla et al. [3] proposed SMOTE, which creates synthetic minority samples by linear interpolation between a minority sample and one of its <i>k</i> nearest minority neighbours, and showed that SMOTE combined with undersampling of the majority class gives better ROC performance than undersampling alone. We did not assume that SMOTE helps: we tested it against class weights and undersampling for every model and found it essential for boosting but harmful for RF, LR and deep trees.</p>
+
+<p>Lemaître et al. [7] released imbalanced-learn, a scikit-learn-compatible library that implements over- and undersampling methods and a <code>Pipeline</code> in which samplers run only during fitting. We used this library rather than extending it. Its <code>Pipeline</code> keeps SMOTE inside the training part of each CV fold, so no synthetic sample reaches a validation or test fold; resampling before the split would leak information and inflate the scores.</p>
+
+<p>Breiman [4] introduced Random Forests, which average trees grown on bootstrap samples with a random feature subset at every split, and showed that their generalisation error depends on the strength of the individual trees and the correlation between them. Breiman evaluated the method mostly on balanced benchmark data; we studied it under a 543:1 imbalance and found that it needed no imbalance handling at all (0.801 without any, 0.774 with SMOTE).</p>
+
+<p>Liu et al. [5] proposed the Isolation Forest, based on the idea that anomalies are “few and different” and are therefore isolated by fewer random splits; it needs no labels and works with small sub-samples (256 points per tree). We compared it with supervised models on the same folds, using PR-AUC and a cost model rather than ROC-AUC: it was clearly weaker (0.415 against 0.72–0.82), every kind of resampling hurt it, and, unlike the authors' recommendation, tuning preferred the whole training set per tree.</p>
+
+<p>Friedman [10] treated function estimation as an optimisation problem in function space and proposed gradient boosting, which fits every new tree to the negative gradient of the loss. We applied it to a highly imbalanced dataset and showed that it fails without imbalance handling (PR-AUC 0.293). Ke et al. [11] proposed LightGBM, which removes the main cost of classic gradient boosting, scanning all data for every split point, with gradient-based one-side sampling (GOSS) and exclusive feature bundling (EFB), and trained more than 20 times faster at almost the same accuracy. The <code>HistGradientBoostingClassifier</code> we used is a histogram-based implementation inspired by this approach; it does not use GOSS or EFB, and we chose it for its speed and its <code>class_weight</code> support.</p>
 
 <p>Saito and Rehmsmeier [6] showed that on imbalanced data the precision–recall (PR) curve is more informative than the ROC curve; this is why PR-AUC is our main metric. He and Garcia [8] reviewed methods for learning from imbalanced data (resampling, cost-sensitive learning, ensembles) and stressed that the best method depends on the data and the classifier. Our ablation results support this directly: the same SMOTE step is essential for one model and harmful for another.</p>
 
 <h2>III. Dataset and Preprocessing</h2>
 
 <h3>A. Data Source</h3>
-<p>The dataset is “Credit Card Fraud Detection” on Kaggle (ULB Machine Learning Group) [9]: <code>kaggle.com/datasets/mlg-ulb/creditcardfraud</code>, version 3, downloaded on 26 Nov 2026, license Open Data Commons Database Contents License (DbCL) v1.0. It contains two days of transactions by European cardholders in September 2013: 284,807 rows, 31 columns, 492 frauds (0.172 %). <code>Time</code> is the number of seconds since the first transaction, <code>Amount</code> the transaction amount, <code>V1–V28</code> are PCA-transformed features (for confidentiality) and <code>Class</code> is the target (1 = fraud).</p>
+<p>The dataset is “Credit Card Fraud Detection” on Kaggle (ULB Machine Learning Group) [9]: <code>kaggle.com/datasets/<wbr><span class="nw">mlg-ulb/creditcardfraud</span></code>, version 3, downloaded on 26 Nov 2026, license Open Data Commons Database Contents License (DbCL) v1.0. It contains two days of transactions by European cardholders in September 2013: 284,807 rows, 31 columns, 492 frauds (0.172 %). <code>Time</code> is the number of seconds since the first transaction, <code>Amount</code> the transaction amount, <code>V1–V28</code> are PCA-transformed features (for confidentiality) and <code>Class</code> is the target (1 = fraud).</p>
 
 <h3>B. Sampling and Split</h3>
 <p>Following the project rule we sampled 50,000 rows with <code>df.sample(n=50000, random_state=5009)</code>: 49,908 normal and 92 fraudulent transactions (0.184 %, close to the original rate). The sample was split 80/20 with stratification: 40,000 training rows (74 frauds) and 10,000 test rows (18 frauds). There are no missing values. Model selection used only 5-fold stratified cross-validation (CV) on the training set; each validation fold holds only 14–15 frauds, so missing a single fraud changes recall by about 7 points. All CV results are therefore reported as mean ± standard deviation.</p>
@@ -126,7 +137,7 @@
 
 <p><b>Random Forest (RF).</b> Each of <i>B</i> trees is trained on a bootstrap sample with a random feature subset at every split; the prediction is the average of the trees [4]: <i>p̂</i>(<i>x</i>) = (1/<i>B</i>) Σ<sub><i>b</i></sub> <i>p̂</i><sub><i>b</i></sub>(<i>x</i>). Averaging reduces variance.</p>
 
-<p><b>Gradient Boosting (GB, HGB).</b> Fits shallow trees one after another to the negative gradient of the loss of the current model: <i>F</i><sub><i>m</i></sub>(<i>x</i>) = <i>F</i><sub><i>m</i>−1</sub>(<i>x</i>) + η<i>h</i><sub><i>m</i></sub>(<i>x</i>). We tried the classic <code>GradientBoostingClassifier</code> (GB) and <code>HistGradientBoostingClassifier</code> (HGB), a LightGBM-style version that bins each feature into at most 255 bins, is much faster and supports <code>class_weight</code>.</p>
+<p><b>Gradient Boosting (GB, HGB).</b> Fits shallow trees one after another to the negative gradient of the loss of the current model: <i>F</i><sub><i>m</i></sub>(<i>x</i>) = <i>F</i><sub><i>m</i>−1</sub>(<i>x</i>) + η<i>h</i><sub><i>m</i></sub>(<i>x</i>) [10]. We tried the classic <code>GradientBoostingClassifier</code> (GB) and <code>HistGradientBoostingClassifier</code> (HGB), a LightGBM-style version [11] that bins each feature into at most 255 bins, is much faster and supports <code>class_weight</code>.</p>
 
 <p><b>Gaussian Naive Bayes (GNB).</b> Assumes that the features are independent and normally distributed within each class. <code>var_smoothing</code> adds a fraction of the largest variance to all variances; with large values the model approaches a nearest-class-mean classifier.</p>
 
@@ -138,7 +149,7 @@
 
 <h2>V. Experimental Setup</h2>
 
-<p><b>Shared infrastructure.</b> All members used the same modules: <code>src/data.py</code> (sample, split, CV folds), <code>src/pipeline.py</code> (preprocessing and imbalance variants), <code>src/evaluate.py</code> (CV metrics and out-of-fold predictions) and <code>src/tune.py</code> (grid search on the same folds). Each member added their models to <code>src/models/&lt;name&gt;.py</code> as a <code>ModelSpec</code> (Ömer's RF and GB models, first developed in a notebook, were later moved to <code>src/models/omer.py</code>); <code>python run_all.py</code> discovers all models and writes <code>results/cv_results.csv</code>. The notebook <code>notebooks/final_project.ipynb</code> reproduces the experiments of all members end to end in 5.6 minutes (CV of all models, tuning results, both ablations, cost analysis, final test evaluation, error analysis and time-based split; the slow LazyPredict scan and the re-tuning are behind switches); it reproduces Umut's cost results to the cent. We checked the consistency of the infrastructure: Ömer's Decision Tree + SMOTE built in a notebook and Mehmet's same model in the shared pipeline gave identical results (0.2134 ± 0.0629).</p>
+<p><b>Shared infrastructure.</b> All members used the same modules: <code>src/data.py</code> (sample, split, CV folds), <code>src/pipeline.py</code> (preprocessing and imbalance variants), <code>src/evaluate.py</code> (CV metrics and out-of-fold predictions) and <code>src/tune.py</code> (grid search on the same folds). Each member added their models to <code>src/models/&lt;name&gt;.py</code> as a <code>ModelSpec</code> (Ömer's RF and GB models, first developed in a notebook, were later moved to <code>src/models/omer.py</code>); <code>python run_all.py</code> discovers all models and writes <code>results/cv_results.csv</code>. The notebook <code>notebooks/final_project.ipynb</code> reproduces the experiments of all members end to end in about 6–8 minutes (CV of all models, tuning results, both ablations, cost analysis, final test evaluation, error analysis and time-based split; the exploratory LazyPredict scan, about 17 minutes on its own, is kept only as commented-out code, and re-tuning is behind a switch); it reproduces Umut's cost results to the cent. We checked the consistency of the infrastructure: Ömer's Decision Tree + SMOTE built in a notebook and Mehmet's same model in the shared pipeline gave identical results (0.2134 ± 0.0629).</p>
 
 <p><b>Metrics.</b> The main metric is PR-AUC, computed as <code>average_precision</code>. Recall, precision and F1 are reported at the default 0.5 threshold; ROC-AUC only for reference. Note: integrating the PR curve with the trapezoidal rule is optimistic for models whose scores are almost only 0/1. For example, the test PR-AUC of the Decision Tree is 0.547 with the trapezoidal rule but 0.269 as average precision. All tables therefore use average precision.</p>
 
@@ -158,13 +169,13 @@
 <tr class="sep"><td class="l">RF (Ömer)*</td><td class="l">trees{50,100,200}, depth{10,20,∞}, min_split{2,5}</td><td>100, ∞, 5</td><td>F1 0.816 → 0.829</td></tr>
 <tr><td class="l">GB (Ömer)*</td><td class="l">trees{50,100,200}, depth{3,5,7}, η{0.01,0.1,0.2}</td><td>200, 7, 0.2</td><td>F1 0.562 → 0.788</td></tr>
 </tbody></table>
-<div class="tnote">Values are PR-AUC. *Ömer's searches in the notebook were scored with F1; all other searches used PR-AUC through the shared <code>src/tune.py</code>. For HGB the gain (+0.012) is within one standard deviation, but the standard deviation fell from 0.055 to 0.029, i.e. the model became more stable.</div>
+<div class="tnote">Values are PR-AUC. *Ömer's searches in the notebook were scored with F1; all other searches used PR-AUC through the shared <code>src/tune.py</code>. For HGB the gain (+0.012) is within one standard deviation, but the standard deviation fell from 0.055 to 0.029, i.e. the model became more stable. The best HGB learning rate (η = 0.3) lies at the edge of the grid; larger values were not tried.</div>
 
 <h2>VI. Results</h2>
 
 <h3>A. Model Comparison (Cross-Validation)</h3>
 
-<p>Table II shows the best variant of each model family. Betül's tuned HGB gave the highest mean and the lowest standard deviation. However, the differences between the top three models (HGB, RF, LR) are within their standard deviations; with 74 frauds these models cannot be ranked with certainty by CV. Mehmet's tuned tree has one of the highest F1 scores at the 0.5 threshold (0.776) and its rules can be read directly.</p>
+<p>Table II shows the best variant of each model family. Betül's tuned HGB gave the highest mean PR-AUC (0.820 ± 0.029); tuning lowered its standard deviation from 0.055 to 0.029. The lowest standard deviation, however, belongs to RF (0.024). The differences between the top three models (HGB, RF, LR) are within their standard deviations; with 74 frauds these models cannot be ranked with certainty by CV. Mehmet's tuned tree has one of the highest F1 scores at the 0.5 threshold (0.776) and its rules can be read directly.</p>
 
 <div class="tcap">Table II<br>Best Variant of Each Model Family (5-Fold CV, Training: 40,000 Rows, 74 Frauds)</div>
 <table>
@@ -227,7 +238,7 @@
 
 <h3>D. Final Model Selection and Test Set</h3>
 
-<p>We chose the final model on the CV results before looking at the test set: <b>tuned HGB + SMOTE</b>, with the highest mean PR-AUC and the lowest standard deviation; Random Forest is the runner-up. For comparison, the best model of every member was also refit on the whole training set with the shared infrastructure and evaluated once on the test set (10,000 rows, 18 frauds; Table V). With only 18 test frauds, one fraud changes recall by 5.6 points.</p>
+<p>We chose the final model on the CV results before looking at the test set: <b>tuned HGB + SMOTE</b>, it has the highest mean PR-AUC, and tuning brought its standard deviation down to 0.029. Random Forest, with the lowest standard deviation (0.024), is the runner-up. For comparison, the best model of every member was also refit on the whole training set with the shared infrastructure and evaluated once on the test set (10,000 rows, 18 frauds; Table V). With only 18 test frauds, one fraud changes recall by 5.6 points.</p>
 
 <div class="tcap">Table V<br>Test-Set Results (Threshold 0.5; Cost € = Missed Amount + 5 × FP)</div>
 <table>
@@ -257,7 +268,22 @@
 
 <p><b>Missed frauds.</b> The 5 frauds missed by RF are <i>the same transactions</i> that DT and GB missed. Their discriminative features look like those of normal transactions. Medians for missed / caught / normal: V14 −0.93 / −7.24 / 0.07; V12 0.14 / −6.04 / 0.14; V17 −0.15 / −6.10 / −0.07. They are also small (median 1.79 €; four of the five below 5 €, 283 € in total). LR caught three of them, at the price of 208 false alarms. Because all tree models rely on V14-like features, such “normal-looking” frauds are a structural blind spot. According to Umut's cost analysis, missing small frauds is also the least harmful error in terms of cost (Section VI-G).</p>
 
-<div class="tcap">Table VI<br>Overfitting: Training, CV and Test F1 (Ömer, SMOTE)</div>
+<p>The final notebook repeats this check for the final model (Table VI). HGB misses exactly the same five test frauds as RF, and so does tuned LR at the 0.5 threshold; HGB gives all five a fraud probability close to zero, so no reasonable threshold would catch them without many false alarms. Only one of them (276 €) is larger than 4 €. In all five, V14, V12, V10 and V17 lie close to the medians of normal transactions, while every one of the 13 caught frauds has V14 below −5.</p>
+
+<div class="tcap">Table VI<br>The Five Test Frauds Missed by the Final Model</div>
+<table>
+<thead><tr><th class="l">Transaction</th><th>Amount €</th><th>V14</th><th>V12</th><th>V10</th><th>V17</th></tr></thead>
+<tbody>
+<tr><td class="l">Missed 1</td><td>1.18</td><td>−0.01</td><td>0.69</td><td>−0.05</td><td>−0.87</td></tr>
+<tr><td class="l">Missed 2</td><td>276.17</td><td>−2.14</td><td>0.18</td><td>−1.43</td><td>1.78</td></tr>
+<tr><td class="l">Missed 3</td><td>0.69</td><td>1.07</td><td>−0.08</td><td>0.22</td><td>−0.22</td></tr>
+<tr><td class="l">Missed 4</td><td>3.14</td><td>−2.95</td><td>0.14</td><td>0.23</td><td>1.71</td></tr>
+<tr><td class="l">Missed 5</td><td>1.79</td><td>−0.93</td><td>0.04</td><td>1.01</td><td>−0.15</td></tr>
+<tr class="sep"><td class="l">Median, 13 caught frauds</td><td>99.99</td><td>−7.24</td><td>−6.04</td><td>−5.18</td><td>−6.10</td></tr>
+<tr><td class="l">Median, normal (test)</td><td>22.00</td><td>0.07</td><td>0.14</td><td>−0.09</td><td>−0.07</td></tr>
+</tbody></table>
+
+<div class="tcap">Table VII<br>Overfitting: Training, CV and Test F1 (Ömer, SMOTE)</div>
 <table>
 <thead><tr><th class="l">Model</th><th>Train F1</th><th>CV F1</th><th>Test F1</th></tr></thead>
 <tbody>
@@ -267,11 +293,13 @@
 <tr><td class="l">Gradient Boosting</td><td>0.698</td><td>0.562</td><td>0.473</td></tr>
 </tbody></table>
 
-<p>The fully grown single tree memorised the training set (F1 1.00 → 0.44); Mehmet's depth and leaf limits solved this (PR-AUC 0.463 → 0.724). RF also memorises the training set, but averaging hundreds of trees reduces variance, so it still generalises (CV 0.82, test 0.84). All F1 values of LR are close to each other and low: the problem there is not overfitting but the 0.5 threshold, which raises too many alarms after SMOTE. The same picture holds for the final candidates in PR-AUC (train / CV / test): HGB 1.000 / 0.820 / 0.738 and RF 1.000 / 0.801 / 0.729 fit the training set perfectly, while tuned LR (0.764 / 0.769 / 0.758) and tuned GNB (0.708 / 0.740 / 0.720) show no gap at all.</p>
+<p>The fully grown single tree memorised the training set (F1 1.00 → 0.44); Mehmet's depth and leaf limits solved this (PR-AUC 0.463 → 0.724). RF also memorises the training set, but averaging hundreds of trees reduces variance, so it still generalises (CV 0.82, test 0.84). All F1 values of LR are close to each other and low: the problem there is not overfitting but the 0.5 threshold, which raises too many alarms after SMOTE. The same picture holds for the final candidates in PR-AUC (train / CV / test): HGB 1.000 / 0.820 / 0.738 and RF 1.000 / 0.801 / 0.729 fit the training set perfectly, while tuned LR (0.764 / 0.769 / 0.758) and tuned GNB (0.708 / 0.740 / 0.720) show no gap at all (Fig. 12).</p>
 
-<figure><img src="figures/omer_fig09.png" style="width:78%"><figcaption><b>Fig. 12.</b> Top 15 features of RF (Ömer). V14 (≈0.21) is clearly first, followed by V12, V10 and V17. This ranking agrees with the correlation analysis (Fig. 4) and the box plots (Fig. 6). The importance is spread over several features.</figcaption></figure>
+<figure><img src="figures/final_fig_overfit.png"><figcaption><b>Fig. 12.</b> Train, CV and test PR-AUC of each member's best model (final notebook). The tree ensembles fit the training set perfectly and lose about 0.08 from CV to test; LR and GNB have almost no gap but a lower ceiling. The single tree loses the most (0.903 → 0.694), and the Isolation Forest is low on all three.</figcaption></figure>
 
-<figure><img src="figures/omer_fig10.png" style="width:78%"><figcaption><b>Fig. 13.</b> Top 15 features of GB (Ömer). V14 alone carries ≈82 % of the importance; the second feature (V20) has only ≈0.04. Such heavy reliance on one feature raises the risk of failing on frauds whose V14 looks normal, exactly the transactions missed in the error analysis.</figcaption></figure>
+<figure><img src="figures/omer_fig09.png" style="width:78%"><figcaption><b>Fig. 13.</b> Top 15 features of RF (Ömer). V14 (≈0.21) is clearly first, followed by V12, V10 and V17. This ranking agrees with the correlation analysis (Fig. 4) and the box plots (Fig. 6). The importance is spread over several features.</figcaption></figure>
+
+<figure><img src="figures/omer_fig10.png" style="width:78%"><figcaption><b>Fig. 14.</b> Top 15 features of GB (Ömer). V14 alone carries ≈82 % of the importance; the second feature (V20) has only ≈0.04. Such heavy reliance on one feature raises the risk of failing on frauds whose V14 looks normal, exactly the transactions missed in the error analysis.</figcaption></figure>
 
 <h3>F. Different Implementations of the Same Model</h3>
 
@@ -288,7 +316,7 @@
 
 <p>The threshold was chosen on the out-of-fold (OOF) predictions of the training set; the test set was not used. Flagging nothing costs 8,667 €, flagging every transaction 199,630 €. Because a threshold chosen on the same data is optimistic, Umut also computed an “honest” estimate: the threshold is chosen on four folds and applied to the fifth.</p>
 
-<div class="tcap">Table VII<br>Cost-Optimal Thresholds (OOF, FP_COST = 5)</div>
+<div class="tcap">Table VIII<br>Cost-Optimal Thresholds (OOF, FP_COST = 5)</div>
 <table>
 <thead><tr><th class="l">Model</th><th>Cost at 0.5</th><th>Opt. cost</th><th>Honest</th><th>Alerts</th><th>Rec.</th><th>Prec.</th></tr></thead>
 <tbody>
@@ -297,21 +325,44 @@
 <tr><td class="l">Flag nothing</td><td colspan="2">8,667</td><td>8,667</td><td>0</td><td>0</td><td>—</td></tr>
 </tbody></table>
 
-<figure><img src="figures/umut_pr_curves.png" style="width:90%"><figcaption><b>Fig. 14.</b> PR curves of Umut's models on the training OOF predictions; dots mark the cost-optimal thresholds. Tuned GNB keeps precision at ≈0.85 up to recall 0.8. Default GNB stays flat at ≈0.11 because it gives a probability of 1.0 to ≈600 transactions. The Isolation Forest models (AP 0.38 and 0.16) are clearly below the supervised model.</figcaption></figure>
+<figure><img src="figures/umut_pr_curves.png" style="width:90%"><figcaption><b>Fig. 15.</b> PR curves of Umut's models on the training OOF predictions; dots mark the cost-optimal thresholds. Tuned GNB keeps precision at ≈0.85 up to recall 0.8. Default GNB stays flat at ≈0.11 because it gives a probability of 1.0 to ≈600 transactions. The Isolation Forest models (AP 0.38 and 0.16) are clearly below the supervised model.</figcaption></figure>
 
-<figure><img src="figures/umut_cost_vs_alerts.png"><figcaption><b>Fig. 15.</b> Total cost against the number of alerts (Umut). Circles mark the cost-optimal point, squares the default 0.5 threshold. The default threshold is not optimal for any model.</figcaption></figure>
+<figure><img src="figures/umut_cost_vs_alerts.png"><figcaption><b>Fig. 16.</b> Total cost against the number of alerts (Umut). Circles mark the cost-optimal point, squares the default 0.5 threshold. The default threshold is not optimal for any model.</figcaption></figure>
 
 <p>Findings: (i) the cost-based threshold cut the cost of GNB from 7,402 to 2,285 (−74 % against flagging nothing), with 71 alerts out of 40,000 transactions, recall 0.80 and precision 0.85. (ii) The Isolation Forest reduced the cost by 45 % without labels, but raised about five times more alerts per caught fraud. (iii) Recall deliberately stays near 0.8, because 47 % of the frauds are below 5 € and losing them is cheaper than reviewing a false alarm. (iv) For the tuned GNB without resampling the scores cluster in a narrow band (0.40–0.43) that shifts between folds, so a fixed score threshold does not transfer (honest cost 3,376); a rank rule (“flag the top <i>k</i> % of scores”) solved this (2,242).</p>
 
-<figure><img src="figures/umut_fp_cost_sensitivity.png"><figcaption><b>Fig. 16.</b> Honest recall against the false-alarm cost (Umut). As FP_COST grows from 1 to 50, the recall of tuned GNB stays at ≈0.80, while that of the Isolation Forest falls from 0.82 to 0.16.</figcaption></figure>
+<figure><img src="figures/umut_fp_cost_sensitivity.png"><figcaption><b>Fig. 17.</b> Honest recall against the false-alarm cost (Umut). As FP_COST grows from 1 to 50, the recall of tuned GNB stays at ≈0.80, while that of the Isolation Forest falls from 0.82 to 0.16.</figcaption></figure>
 
 <h3>H. Random vs Time-Based Split (RQ3)</h3>
 
-<p>Ömer sorted the sample by <code>Time</code>, used the first 80 % for training and the last 20 % for testing; the scaler and SMOTE were fit on the training part only, and the test part again holds 18 frauds. Contrary to our expectation, the time-based split gave a <i>higher</i> PR-AUC (Fig. 17).</p>
+<p>Ömer sorted the sample by <code>Time</code>, used the first 80 % for training and the last 20 % for testing; the scaler and SMOTE were fit on the training part only, and the test part again holds 18 frauds. Contrary to our expectation, the time-based split gave a <i>higher</i> PR-AUC (Fig. 18).</p>
 
-<figure><img src="figures/omer_fig12.png"><figcaption><b>Fig. 17.</b> Test PR-AUC with a random and a time-based split (Ömer; in this figure PR-AUC is the trapezoidal area). RF 0.74 → 0.83, GB 0.74 → 0.83, LR 0.66 → 0.78, DT 0.55 → 0.55.</figcaption></figure>
+<figure><img src="figures/omer_fig12.png"><figcaption><b>Fig. 18.</b> Test PR-AUC with a random and a time-based split (Ömer; in this figure PR-AUC is the trapezoidal area). RF 0.74 → 0.83, GB 0.74 → 0.83, LR 0.66 → 0.78, DT 0.55 → 0.55.</figcaption></figure>
 
-<p>We repeated the experiment in the final notebook with the best model of each member and average precision (random → time-based): HGB 0.738 → 0.819, RF 0.729 → 0.817, LR 0.758 → 0.858, GNB 0.720 → 0.793, but DT 0.694 → 0.505. Four of the five models again score higher on the later time window; only the single tree, the least stable model, is worse.</p>
+<p>We repeated the experiment in the final notebook with the best model of each member and average precision (random → time-based): HGB 0.738 → 0.819, RF 0.729 → 0.817, LR 0.758 → 0.858, GNB 0.720 → 0.793, but DT 0.694 → 0.505. Four of the five models again score higher on the later time window; only the single tree, the least stable model, is worse (Fig. 19).</p>
+
+<figure><img src="figures/final_fig_time_split.png"><figcaption><b>Fig. 19.</b> Test PR-AUC (average precision) of each member's best model with a random stratified split and with a time-based split (first 80 % of the time range for training, last 20 % for testing; both test sets hold 18 frauds).</figcaption></figure>
+
+<h3>I. Accuracy Versus PR-AUC (RQ2)</h3>
+
+<p>Ömer's exploratory LazyPredict scan fitted 26 classifiers with default settings and no imbalance handling (scaling only) on the training set and scored them on the test set; Table IX shows a selection. Every model, including the Dummy that never flags a fraud, reaches at least 98 % accuracy and a weighted F1 above 0.98, so neither metric separates a useless model from a good one. Balanced accuracy, the mean of the two per-class recalls, does: it ranges from 0.50 for the Dummy to 0.86 for the best tree ensembles. Even balanced accuracy hides the precision problem, however. Gaussian NB has a balanced accuracy of 0.85, close to the best models, but its 97.98 % accuracy means about 200 misclassified transactions, almost all of them false alarms, against 13 caught frauds. Default LightGBM, the library that inspired HGB, is near the bottom (0.64), which matches the collapse of unweighted HGB in Section VI-B. This is why we select models by PR-AUC and report precision and recall next to it.</p>
+
+<div class="tcap">Table IX<br>LazyPredict Scan (Ömer): Test Set, No Imbalance Handling</div>
+<table>
+<thead><tr><th class="l">Model</th><th>Accuracy</th><th>Balanced acc.</th><th>Weighted F1</th></tr></thead>
+<tbody>
+<tr><td class="l">XGBoost</td><td>0.9995</td><td>0.861</td><td>0.9995</td></tr>
+<tr><td class="l">Extra Trees</td><td>0.9994</td><td>0.861</td><td>0.9994</td></tr>
+<tr><td class="l">Random Forest</td><td>0.9994</td><td>0.861</td><td>0.9994</td></tr>
+<tr><td class="l">k-Nearest Neighbours</td><td>0.9993</td><td>0.861</td><td>0.9993</td></tr>
+<tr><td class="l">Decision Tree</td><td>0.9989</td><td>0.861</td><td>0.9989</td></tr>
+<tr><td class="l">Gaussian NB</td><td>0.9798</td><td>0.851</td><td>0.9882</td></tr>
+<tr><td class="l">Logistic Regression</td><td>0.9992</td><td>0.778</td><td>0.9991</td></tr>
+<tr><td class="l">SVC</td><td>0.9989</td><td>0.694</td><td>0.9987</td></tr>
+<tr><td class="l">LightGBM</td><td>0.9933</td><td>0.636</td><td>0.9951</td></tr>
+<tr><td class="l">Dummy</td><td>0.9982</td><td>0.500</td><td>0.9973</td></tr>
+</tbody></table>
+<div class="tnote">LazyPredict was an exploratory step only. It needs about 17 minutes (two semi-supervised models take 7–9 minutes each), so in the final notebook its code is commented out and the saved result is loaded.</div>
 
 <h2>VII. What Did Not Work</h2>
 <ul>
@@ -329,21 +380,24 @@
 
 <p><b>RQ1 – Imbalance.</b> There is no universally best strategy. For boosting (HGB) SMOTE is essential and better than class weights (0.808 vs 0.739). For RF and LR, imbalance handling does not improve PR-AUC; it only shifts the 0.5 threshold, and choosing the threshold by cost is then simpler and more transparent. Undersampling did not work for any model, and for the Isolation Forest every kind of resampling is harmful. These results agree with He and Garcia's [8] view that the method depends on the classifier.</p>
 
-<p><b>RQ2 – Accuracy.</b> In Ömer's LazyPredict scan almost all of 26 classifiers reached 99.1–99.95 % accuracy and a (weighted) F1 above 0.99; even the Dummy reached 0.998 accuracy. The balanced accuracy of the same models was only 0.50–0.86. ROC-AUC can mislead as well: default GNB had ROC-AUC 0.956 but PR-AUC 0.097, and on the test set the LR with the highest ROC-AUC had a precision of 7 %. On imbalanced problems PR-AUC, recall and precision should be reported together [6].</p>
+<p><b>RQ2 – Accuracy.</b> In Ömer's LazyPredict scan (Table IX) almost all of 26 classifiers reached 99.1–99.95 % accuracy and a (weighted) F1 above 0.99; even the Dummy reached 0.998 accuracy. The balanced accuracy of the same models was only 0.50–0.86. ROC-AUC can mislead as well: default GNB had ROC-AUC 0.956 but PR-AUC 0.097, and on the test set the LR with the highest ROC-AUC had a precision of 7 %. On imbalanced problems PR-AUC, recall and precision should be reported together [6].</p>
 
 <p><b>RQ3 – Time-based split.</b> In this sample the random split did not overstate performance; on the contrary, RF, GB, HGB, LR and GNB did better with the time-based split (only the single tree did worse). Possible explanations: (i) the data covers only two days, so concept drift is weak; (ii) the test part has only 18 frauds and the difference may be largely due to chance; (iii) the frauds in the last 20 % may simply be easier to detect. Still, a time-based split better represents a real system that is trained on the past and used in the future, and it should be preferred for longer periods.</p>
 
 <p><b>Supervised vs unsupervised.</b> Labels make a large difference: the best Isolation Forest scored 0.415 in CV, the supervised models 0.72–0.82. Still, reducing the cost by 45 % without labels makes it a useful first filter in real systems where labels arrive late.</p>
 
-<p><b>Limitations.</b> (i) With 74 training and 18 test frauds all metrics are highly uncertain. (ii) Several models were scored on the test set (Ömer's notebook and Table V); the final model was chosen on CV before the test set was used, and the other rows are for comparison only. (iii) Ömer's searches were scored with F1, the others with PR-AUC. (iv) Because of the PCA anonymisation, the importance of V14 cannot be explained with domain knowledge. (v) FP_COST = 5 is an assumption (its effect is shown in Fig. 16). (vi) The time-based split is limited to two days of data and a single split.</p>
+<p><b>Limitations.</b> (i) With 74 training and 18 test frauds all metrics are highly uncertain. (ii) Several models were scored on the test set (Ömer's notebook and Table V); the final model was chosen on CV before the test set was used, and the other rows are for comparison only. (iii) Ömer's searches were scored with F1, the others with PR-AUC. (iv) Because of the PCA anonymisation, the importance of V14 cannot be explained with domain knowledge. (v) FP_COST = 5 is an assumption (its effect is shown in Fig. 17). (vi) The time-based split is limited to two days of data and a single split.</p>
 
 <p><b>Ethics, fairness and privacy.</b> The original features were anonymised by the data provider with PCA, and cardholders cannot be identified from the data (KVKK/GDPR). The data has no demographic attributes, so no fairness analysis was possible; in a real system, biases in the training data could cause the cards of certain customer groups to be blocked more often. A false alarm means a customer's card is blocked without reason, so the threshold should be chosen with customer experience in mind, not only lost money, and the model should be audited regularly.</p>
 
 <h2>IX. Conclusion and Future Work</h2>
 
-<p>On a shared, leakage-free infrastructure we compared seven model families built by five members. Main findings: (1) Tuned HGB + SMOTE gave the highest and most stable CV PR-AUC (0.820 ± 0.029); RF and LR are within one standard deviation. On the test set HGB caught 13 of 18 frauds with one false alarm and cut the loss by 90 %. (2) The effect of imbalance handling depends on the model: SMOTE is essential for boosting and unnecessary for RF and LR; undersampling worked for no model. (3) Accuracy, and even ROC-AUC, is misleading on this dataset. (4) The default 0.5 threshold is not optimal for any model; a cost-based threshold reduced the cost by 74 %. (5) All tree models miss the same small frauds whose V14/V12/V17 values look normal. (6) In this sample a time-based split did not lower performance. Future work: XGBoost/LightGBM and soft-voting or stacking ensembles, probability calibration, SHAP explanations and a cost-based threshold for the final model.</p>
+<p>On a shared, leakage-free infrastructure we compared seven model families built by five members. Main findings: (1) Tuned HGB + SMOTE gave the highest CV PR-AUC (0.820 ± 0.029); the lowest standard deviation belongs to RF (0.801 ± 0.024). RF and LR are within one standard deviation of HGB. On the test set HGB caught 13 of 18 frauds with one false alarm and cut the loss by 90 %. (2) The effect of imbalance handling depends on the model: SMOTE is essential for boosting and unnecessary for RF and LR; undersampling worked for no model. (3) Accuracy, and even ROC-AUC, is misleading on this dataset. (4) The default 0.5 threshold is not optimal for any model; a cost-based threshold reduced the cost by 74 %. (5) All tree models miss the same small frauds whose V14/V12/V17 values look normal. (6) In this sample a time-based split did not lower performance. Future work: XGBoost/LightGBM and soft-voting or stacking ensembles, probability calibration, SHAP explanations and a cost-based threshold for the final model.</p>
 
-<h2>References</h2>
+</div>
+
+<div class="cols" style="break-before: page;">
+<h2 style="margin-top:0">References</h2>
 <div class="ref">
 <p>[1] A. Dal Pozzolo, O. Caelen, Y.-A. Le Borgne, S. Waterschoot, and G. Bontempi, “Learned lessons in credit card fraud detection from a practitioner perspective,” <i>Expert Systems with Applications</i>, vol. 41, no. 10, pp. 4915–4928, 2014, doi: 10.1016/j.eswa.2014.02.026.</p>
 <p>[2] A. Dal Pozzolo, O. Caelen, R. A. Johnson, and G. Bontempi, “Calibrating probability with undersampling for unbalanced classification,” in <i>Proc. IEEE Symp. Series on Computational Intelligence (SSCI)</i>, 2015, pp. 159–166, doi: 10.1109/SSCI.2015.33.</p>
@@ -351,9 +405,11 @@
 <p>[4] L. Breiman, “Random forests,” <i>Machine Learning</i>, vol. 45, no. 1, pp. 5–32, 2001, doi: 10.1023/A:1010933404324.</p>
 <p>[5] F. T. Liu, K. M. Ting, and Z.-H. Zhou, “Isolation forest,” in <i>Proc. 8th IEEE Int. Conf. Data Mining (ICDM)</i>, 2008, pp. 413–422, doi: 10.1109/ICDM.2008.17.</p>
 <p>[6] T. Saito and M. Rehmsmeier, “The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets,” <i>PLOS ONE</i>, vol. 10, no. 3, e0118432, 2015, doi: 10.1371/journal.pone.0118432.</p>
-<p>[7] G. Lemaître, F. Nogueira, and C. K. Aridas, “Imbalanced-learn: A Python toolbox to tackle the curse of imbalanced datasets in machine learning,” <i>J. Machine Learning Research</i>, vol. 18, no. 17, pp. 1–5, 2017.</p>
+<p>[7] G. Lemaître, F. Nogueira, and C. K. Aridas, “Imbalanced-learn: A Python toolbox to tackle the curse of imbalanced datasets in machine learning,” <i>J. Machine Learning Research</i>, vol. 18, no. 17, pp. 1–5, 2017. [Online]. Available: <a href="http://jmlr.org/papers/v18/16-365.html">http://jmlr.org/papers/v18/16-365.html</a></p>
 <p>[8] H. He and E. A. Garcia, “Learning from imbalanced data,” <i>IEEE Trans. Knowledge and Data Engineering</i>, vol. 21, no. 9, pp. 1263–1284, 2009, doi: 10.1109/TKDE.2008.239.</p>
-<p>[9] Machine Learning Group – ULB, “Credit Card Fraud Detection,” Kaggle. [Online]. Available: https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud (accessed Nov. 26, 2026).</p>
+<p>[9] Machine Learning Group – ULB, “Credit Card Fraud Detection,” Kaggle. [Online]. Available: <a href="https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud">https://www.kaggle.com/datasets/<wbr><span class="nw">mlg-ulb/creditcardfraud</span></a> (accessed Nov. 26, 2026).</p>
+<p>[10] J. H. Friedman, “Greedy function approximation: A gradient boosting machine,” <i>Ann. Statist.</i>, vol. 29, no. 5, pp. 1189–1232, 2001, doi: 10.1214/aos/1013203451.</p>
+<p>[11] G. Ke, Q. Meng, T. Finley, T. Wang, W. Chen, W. Ma, Q. Ye, and T.-Y. Liu, “LightGBM: A highly efficient gradient boosting decision tree,” in <i>Proc. Advances in Neural Information Processing Systems (NIPS)</i>, vol. 30, 2017, pp. 3146–3154. [Online]. Available: <a href="https://papers.nips.cc/paper/6907-lightgbm-a-highly-efficient-gradient-boosting-decision-tree">https://papers.nips.cc/paper/<wbr>6907-lightgbm-a-highly-efficient-<wbr>gradient-boosting-decision-tree</a></p>
 </div>
 
 <h2>Appendix A: Contribution Table</h2>
@@ -368,7 +424,8 @@
 </tbody></table>
 
 <h2>Appendix B: Integrity Statement</h2>
-<p class="noindent"><span class="todo">[TEAM DECISION: statement text]</span></p>
+<p class="noindent">We, the undersigned members of Group 9, declare that this report, the code and the results are our own work, produced for the Data Mining term project. All experiments were run by us with SEED = 5009 on the shared infrastructure in our repository; every number in this report comes from code in that repository and can be reproduced with it. All sources we used (papers, library documentation and the dataset) are cited in the References.</p>
+<p class="noindent">We used AI tools (large language model assistants) where needed, for help with debugging and organising code and with the language and layout of the report. We checked every AI suggestion ourselves; all results were produced and verified by running our own code, and each member can explain the parts of the work they contributed (Appendix A).</p>
 <table class="sig">
 <thead><tr><th class="l">Member</th><th>Signature</th></tr></thead>
 <tbody>
