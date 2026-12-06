@@ -20,7 +20,7 @@ stratified train/test split, 5-fold stratified CV, a preprocessing + imbalance p
 `src/models/` model registry. The DummyClassifier (prior) baseline scores PR-AUC
 0.0019 ± 0.0001 and ROC-AUC 0.50, which every model must beat. With only 74 frauds in the
 train set (14–15 per validation fold), metric standard deviations will be high. Next, each
-member adds their own models in `src/models/<name>.py`. Who: TODO.
+member adds their own models in `src/models/<name>.py`. Who: Yunus (shared infrastructure).
 
 Umut tried GaussianNB and IsolationForest (unsupervised anomaly detection, the topic's extra
 challenge) with the imbalance variants, grid-searched both on PR-AUC and chose the decision
@@ -33,6 +33,7 @@ for every model. Next: compare with the other members' supervised models and app
 thresholds once on the test set. Who: Umut (`src/models/umut.py`,
 `notebooks/umut_cost_threshold.ipynb`).
 
+<<<<<<< HEAD
 ## Week 2: 2026-11-30 – 12-02
 
 Ömer started with exploratory data analysis on the 50,000-row sample: class distribution (49,908 normal
@@ -56,6 +57,30 @@ sorted by Time and used the first 80 % as train, last 20 % as test: RF PR-AUC im
 than hurts. Plotted feature-importance bar charts for RF and GB (V14, V17, V12 most important). Started
 report preparation. Next: finish report, slides, final model selection, Isolation Forest / class_weight
 experiments. Who: Ömer (`notebooks/omer.ipynb`, `results/`).
+=======
+## Week 2: 2026-11-30 – 12-06
+
+Yunus added Logistic Regression with the four imbalance variants and grid-searched `C` and
+`penalty` with the new shared tuning helper (`src/tune.py`); Ömer added the EDA notebook and
+first Decision Tree, Random Forest and Gradient Boosting experiments with SMOTE. Tuned Logistic
+Regression (C = 0.1, L1, no resampling) reached CV PR-AUC 0.769 ± 0.038, the best so far, but
+its gain over the default model (0.751 ± 0.042) is within one standard deviation, and random
+undersampling was the weakest and least stable variant (0.397 ± 0.224). The full `run_all.py`
+pipeline (21 model/variant jobs) finishes in under one minute. Next: move the tree models into
+`src/models/` so every model is compared on the same CV folds with PR-AUC, select the final
+model, choose its threshold by cost on the OOF predictions and evaluate it once on the test
+set. Who: Yunus (`src/models/yunus.py`, `src/tune.py`), Ömer (`notebooks/omer.ipynb`).
+
+Mehmet moved the Decision Tree into `src/models/mehmet.py` with the four imbalance variants and
+grid-searched `criterion`, `max_depth` and `min_samples_leaf` on PR-AUC; for `smote` the leaf
+grid was extended to 200 because the best value was at the edge of the first grid. The default,
+fully grown tree overfits (PR-AUC 0.463 ± 0.068 without resampling, 0.213 ± 0.063 with SMOTE),
+while the tuned tree (entropy, depth 5, at least 5 rows per leaf, no resampling) reached
+0.724 ± 0.082, close to Logistic Regression and Naive Bayes, and the best F1 at the 0.5 threshold
+in `results/cv_results.csv` (0.776). SMOTE and undersampling did not help the tree. Next: include the tree in the final
+model comparison and the cost / threshold analysis. Who: Mehmet (`src/models/mehmet.py`,
+`report/notes_decision_tree.md`).
+>>>>>>> origin/main
 
 ## Final model selection
 
