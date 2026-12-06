@@ -1,0 +1,9 @@
+model,experiment,average_precision_mean,average_precision_std,recall_mean,recall_std,precision_mean,precision_std,f1_mean,f1_std,roc_auc_mean,roc_auc_std,pr_auc_change
+HistGradientBoosting,full (scaler + SMOTE),0.8081,0.0552,0.8514,0.026,0.7748,0.0714,0.8088,0.034,0.979,0.0235,0.0
+HistGradientBoosting,without scaler,0.8071,0.0577,0.8381,0.0313,0.8291,0.0399,0.8328,0.0255,0.9745,0.0229,-0.001
+HistGradientBoosting,without SMOTE,0.2928,0.1323,0.4476,0.1662,0.4526,0.0963,0.4222,0.0939,0.5817,0.1449,-0.5153
+HistGradientBoosting,"without SMOTE, early_stopping=False",0.3219,0.2243,0.3952,0.2654,0.1598,0.1084,0.2264,0.1539,0.6762,0.1808,-0.4862
+HistGradientBoosting,without Time feature,0.8168,0.0555,0.8381,0.0313,0.7716,0.0741,0.8013,0.0413,0.976,0.0239,0.0087
+HistGradientBoosting,without Amount feature,0.7814,0.0669,0.8381,0.0313,0.7889,0.0628,0.8114,0.038,0.9699,0.0285,-0.0267
+HistGradientBoosting,class_weight instead of SMOTE,0.7394,0.0752,0.8114,0.048,0.7001,0.0825,0.7474,0.0461,0.942,0.0542,-0.0687
+HistGradientBoosting,"class_weight, early_stopping=False",0.7821,0.0614,0.7552,0.0748,0.8621,0.0538,0.8034,0.0565,0.9283,0.0322,-0.026
