@@ -1,0 +1,6 @@
+Model,pr_auc_mean,pr_auc_std,recall_mean,recall_std,precision_mean,precision_std,f1_mean,f1_std,roc_auc_mean,roc_auc_std
+Decision Tree (SMOTE),0.2134,0.0629,0.6505,0.1457,0.3222,0.0662,0.4254,0.0742,0.8239,0.0727
+Random Forest (SMOTE),0.7739,0.0577,0.8095,0.0562,0.8581,0.0619,0.8321,0.0514,0.9595,0.025
+Random Forest (class_weight),0.7894,0.0587,0.661,0.0789,0.876,0.064,0.7516,0.0665,0.931,0.0207
+Logistic Regression (SMOTE),0.6918,0.0716,0.8381,0.0525,0.0723,0.0093,0.1329,0.0159,0.9443,0.029
+Gradient Boosting (SMOTE),0.7124,0.0542,0.8086,0.0965,0.4059,0.042,0.5365,0.0371,0.9162,0.072
