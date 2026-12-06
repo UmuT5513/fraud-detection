@@ -46,6 +46,16 @@ pipeline (21 model/variant jobs) finishes in under one minute. Next: move the tr
 model, choose its threshold by cost on the OOF predictions and evaluate it once on the test
 set. Who: Yunus (`src/models/yunus.py`, `src/tune.py`), Ömer (`notebooks/omer.ipynb`).
 
+Mehmet moved the Decision Tree into `src/models/mehmet.py` with the four imbalance variants and
+grid-searched `criterion`, `max_depth` and `min_samples_leaf` on PR-AUC; for `smote` the leaf
+grid was extended to 200 because the best value was at the edge of the first grid. The default,
+fully grown tree overfits (PR-AUC 0.463 ± 0.068 without resampling, 0.213 ± 0.063 with SMOTE),
+while the tuned tree (entropy, depth 5, at least 5 rows per leaf, no resampling) reached
+0.724 ± 0.082, close to Logistic Regression and Naive Bayes, and the best F1 at the 0.5 threshold
+in `results/cv_results.csv` (0.776). SMOTE and undersampling did not help the tree. Next: include the tree in the final
+model comparison and the cost / threshold analysis. Who: Mehmet (`src/models/mehmet.py`,
+`report/notes_decision_tree.md`).
+
 ## Final model selection
 
 TODO: which model + variant was chosen, why, and its single evaluation on the held-out test set.
