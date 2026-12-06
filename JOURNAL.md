@@ -33,6 +33,30 @@ for every model. Next: compare with the other members' supervised models and app
 thresholds once on the test set. Who: Umut (`src/models/umut.py`,
 `notebooks/umut_cost_threshold.ipynb`).
 
+## Week 2: 2026-11-30 – 12-02
+
+Ömer started with exploratory data analysis on the 50,000-row sample: class distribution (49,908 normal
+vs 92 fraud, 0.184 %), Amount and Time distributions, correlation bar chart, heatmap and boxplots for
+V1-V28. Applied RobustScaler to Time and Amount (V1-V28 already PCA-scaled). Ran a LazyPredict scan
+across 26 classifiers to shortlist candidates, then trained Decision Tree, Random Forest, Logistic
+Regression and Gradient Boosting with SMOTE inside an imblearn Pipeline. 5-fold stratified CV results
+(PR-AUC mean ± std): DT 0.437 ± 0.058, RF 0.816 ± 0.033, LR 0.131 ± 0.015, GB 0.562 ± 0.014. Random
+Forest is the clear leader. Plotted Precision-Recall curves for all four models. Next: hyperparameter
+tuning, failed-experiment documentation, research questions. Who: Ömer (`notebooks/omer.ipynb`).
+
+## Week 3: 2026-12-03 – 12-06
+
+Ömer ran GridSearchCV for Random Forest and Gradient Boosting with SMOTE in the pipeline. Best RF
+(max_depth=None, min_samples_split=5, n_estimators=100) reached CV F1 0.829; best GB (learning_rate=0.2,
+max_depth=7, n_estimators=200) reached CV F1 0.788. Documented two failed approaches: KNN (CV F1 0.403,
+extremely slow on 50 k rows) and random undersampling (training set collapsed to 148 rows, poor
+generalisation). Added confusion matrices for all models. For Research Q3 (time-based vs random split),
+sorted by Time and used the first 80 % as train, last 20 % as test: RF PR-AUC improved from 0.74
+(random) to 0.83 (time-based), and GB from 0.74 to 0.83, suggesting the temporal structure helps rather
+than hurts. Plotted feature-importance bar charts for RF and GB (V14, V17, V12 most important). Started
+report preparation. Next: finish report, slides, final model selection, Isolation Forest / class_weight
+experiments. Who: Ömer (`notebooks/omer.ipynb`, `results/`).
+
 ## Final model selection
 
 TODO: which model + variant was chosen, why, and its single evaluation on the held-out test set.

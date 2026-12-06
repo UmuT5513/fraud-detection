@@ -1,0 +1,9 @@
+Model,PR-AUC (AP),Precision,Recall,F1,ROC-AUC,TP,FP,FN
+Decision Tree (SMOTE),0.2688,0.3714,0.7222,0.4906,0.86,13,22,5
+Random Forest (SMOTE),0.7392,1.0,0.7222,0.8387,0.9555,13,0,5
+Random Forest (class_weight),0.7294,1.0,0.7222,0.8387,0.9132,13,0,5
+Logistic Regression (SMOTE),0.642,0.0714,0.8889,0.1322,0.9711,16,208,2
+Gradient Boosting (SMOTE),0.7367,0.3514,0.7222,0.4727,0.9514,13,24,5
+Random Forest (tuned),0.7464,1.0,0.7222,0.8387,0.9596,13,0,5
+Gradient Boosting (tuned),0.7379,0.9286,0.7222,0.8125,0.931,13,1,5
+Isolation Forest (default),0.1192,0.2222,0.2222,0.2222,0.9104,4,14,14
