@@ -13,7 +13,7 @@ sample, train/test split, cross-validation folds, preprocessing and metrics.
 |------|----------------|------------|----------|
 | Umut Ağrıman | TODO | `src/models/umut.py` | Gaussian Naive Bayes, Isolation Forest |
 | Yunus Emre Tanrıverdi | TODO | `src/models/yunus.py` | Logistic Regression |
-| TODO | TODO | `src/models/TODO.py` | TODO |
+| Mehmet Kağıtlı | 221015024 | `src/models/mehmet.py` | Decision Tree |
 | TODO | TODO | `src/models/TODO.py` | TODO |
 | TODO | TODO | `src/models/TODO.py` | TODO |
 
@@ -34,8 +34,9 @@ and the final test-set result.
 |-------|---------|---------------------|--------|----|
 | LogisticRegression_tuned_none (C=0.1, L1) | none | 0.769 ± 0.038 | 0.569 | 0.680 |
 | GaussianNB_tuned | smote | 0.740 ± 0.060 | 0.407 | 0.537 |
+| DecisionTree_mehmet_tuned_none (entropy, depth 5, leaf 5) | none | 0.724 ± 0.082 | 0.702 | 0.776 |
 | IsolationForest_normal_only_tuned | none | 0.415 ± 0.077 | 0.663 | 0.331 |
-| TODO: Decision Tree / Random Forest / Gradient Boosting | TODO | TODO | TODO | TODO |
+| TODO: Random Forest / Gradient Boosting | TODO | TODO | TODO | TODO |
 | DummyClassifier (baseline) | none | 0.002 ± 0.000 | 0.000 | 0.000 |
 
 ## Who did what
@@ -50,6 +51,9 @@ TODO: one line per member (the signed contribution table is in the report).
   export, model registry and `run_all.py`, tuning helper `src/tune.py`, baseline), Logistic
   Regression with hyperparameter tuning (`src/models/yunus.py`,
   `report/notes_logistic_regression.md`).
+- **Mehmet Kağıtlı:** Decision Tree with the four imbalance variants and hyperparameter tuning of
+  `criterion`, `max_depth` and `min_samples_leaf` (`src/models/mehmet.py`,
+  `results/tuning/DecisionTree_mehmet_*.csv`, `report/notes_decision_tree.md`).
 
 ## Dataset
 
@@ -334,6 +338,7 @@ Add a short weekly group summary to `JOURNAL.md`.
 │   └── models/
 │       ├── __init__.py     # ModelSpec
 │       ├── baseline.py     # DummyClassifier baseline
+│       ├── mehmet.py       # Decision Tree
 │       └── umut.py         # Gaussian Naive Bayes, Isolation Forest
 ├── run_all.py              # discovers src/models/* and runs CV for every spec
 ├── requirements.txt        # pinned package versions
