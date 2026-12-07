@@ -7,6 +7,44 @@ Each team member tries their own model(s). This repository provides the **shared
 infrastructure**, so that every model is trained and evaluated on exactly the same data
 sample, train/test split, cross-validation folds, preprocessing and metrics.
 
+## Presentation and report
+
+<table>
+  <tr>
+    <th width="62%">Slides (12 pages)</th>
+    <th width="38%">Report (11 pages, IEEE two-column)</th>
+  </tr>
+  <tr>
+    <td>
+      <a href="G9_final/G9_slides.pdf"><img src="docs/preview/slide-01.png" alt="Title slide: research questions RQ1–RQ3"></a>
+    </td>
+    <td rowspan="2" valign="top">
+      <a href="G9_final/G9_report.pdf"><img src="docs/preview/report-p1.png" alt="First page of the report"></a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="G9_final/G9_slides.pdf"><b>Slides (PDF)</b></a> ·
+      <a href="G9_final/G9_slides.pptx">PowerPoint</a>
+      &nbsp;|&nbsp;
+      <a href="G9_final/G9_report.pdf"><b>Report (PDF)</b></a> ·
+      <a href="G9_final/G9_report_html/report_EN.html">HTML source</a>
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary><b>Selected slides</b> (click to expand)</summary>
+<br>
+
+| | |
+|---|---|
+| ![Accuracy misleads, so we use PR-AUC](docs/preview/slide-05.png) | ![The top three models are close](docs/preview/slide-06.png) |
+| ![Imbalance handling depends on the model](docs/preview/slide-07.png) | ![Final model: 13 of 18 frauds, one false alarm](docs/preview/slide-08.png) |
+| ![Cost-based thresholds beat 0.5 for GNB and IF](docs/preview/slide-11.png) | |
+
+</details>
+
 ## Team
 
 | Name | Student number | Model file | Model(s) |
@@ -17,9 +55,9 @@ sample, train/test split, cross-validation folds, preprocessing and metrics.
 | Fatma Betül Denizli | 220105032 | `src/models/betul.py` | HistGradientBoosting (4 variants, tuning, ablation) |
 | Ömer Faruk Kanat | 221015042 | `src/models/omer.py` | Random Forest, Gradient Boosting |
 
-- **Report:** `report/G9_report.pdf` (English, IEEE two-column; source `report/report_EN.html`).
-  Turkish version: `report/report_TR_v4.pdf`.
-- **Slides:** `report/G9_slides.pdf` (source `report/slides_EN.html`).
+- **Report:** [`G9_final/G9_report.pdf`](G9_final/G9_report.pdf) (English, IEEE two-column;
+  source `G9_final/G9_report_html/report_EN.html`).
+- **Slides:** [`G9_final/G9_slides.pdf`](G9_final/G9_slides.pdf) (also as `G9_final/G9_slides.pptx`).
 - **Everything in one place:** `notebooks/final_project.ipynb` reproduces the work of all five
   members end to end (EDA, CV of all models, tuning results, ablations, cost analysis, final test
   evaluation, error analysis, time-based split) in about 6–8 minutes (measured: 5.6 and 7.8 min). The exploratory
@@ -388,12 +426,11 @@ Add a short weekly group summary to `JOURNAL.md`.
 │   ├── omer.ipynb          # EDA, experiments, final test evaluation, report figures
 │   ├── umut_cost_threshold.ipynb  # cost / threshold analysis
 │   └── betul_ablation.py   # HistGradientBoosting ablation study
-├── report/
-│   ├── G9_report.pdf, report_EN.html   # final report (English, IEEE two-column)
-│   ├── report_TR_v4.html / .pdf        # Turkish version of the report
-│   ├── G9_slides.pdf, slides_EN.html   # presentation slides
-│   ├── notes_*.md          # per-model result notes (LR, DT, GB)
-│   └── figures/            # all report figures (omer_*, umut_*)
+├── G9_final/
+│   ├── G9_report.pdf       # final report (English, IEEE two-column)
+│   ├── G9_report_html/     # report source (report_EN.html) and all report figures
+│   └── G9_slides.pdf, G9_slides.pptx   # presentation slides
+├── docs/preview/           # slide and report page previews shown in this README
 ├── results/
 │   ├── cv_results.csv      # CV metrics, one row per model + variant (committed)
 │   ├── final_test_results.csv  # single test-set evaluation of each member's best model
